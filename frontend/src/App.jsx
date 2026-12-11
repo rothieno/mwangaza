@@ -1,0 +1,41 @@
+import { Route, Routes } from 'react-router-dom'
+import MainLayout from './layouts/MainLayout'
+import DashboardLayout from './layouts/DashboardLayout'
+import Home from './pages/Home'
+import About from './pages/About'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import Opportunities from './pages/Opportunities'
+import OpportunityDetails from './pages/OpportunityDetails'
+import UserDashboard from './pages/UserDashboard'
+import OrganizationDashboard from './pages/OrganizationDashboard'
+import Payments from './pages/Payments'
+import NotFound from './pages/NotFound'
+import ProtectedRoute from './components/ProtectedRoute'
+
+function App() {
+  return (
+    <Routes>
+      <Route element={<MainLayout />}>
+        <Route index element={<Home />} />
+        <Route path="about" element={<About />} />
+        <Route path="login" element={<Login />} />
+        <Route path="register" element={<Register />} />
+        <Route path="opportunities" element={<Opportunities />} />
+        <Route path="opportunities/:id" element={<OpportunityDetails />} />
+      </Route>
+      <Route element={<ProtectedRoute />}>
+        <Route element={<MainLayout />}>
+          <Route path="payments" element={<Payments />} />
+        </Route>
+        <Route path="dashboard" element={<DashboardLayout />}>
+          <Route index element={<UserDashboard />} />
+          <Route path="organization" element={<OrganizationDashboard />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
+}
+
+export default App

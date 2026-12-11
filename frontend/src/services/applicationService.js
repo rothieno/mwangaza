@@ -1,0 +1,15 @@
+import api from './api'
+
+export const getApplications = () =>
+  api.get('/applications/applications/')
+export const applyForOpportunity = (payload) =>
+  api.post('/applications/applications/', payload)
+export const getPublisherApplications = () =>
+  api.get('/applications/publisher/')
+export const updateApplicationStatus = (id, status) =>
+  api.patch(`/applications/${id}/status/`, { status })
+export const getSavedOpportunities = () => api.get('/applications/saved/')
+export const saveOpportunity = (opportunity) =>
+  api.post('/applications/saved/', { opportunity })
+export const deleteSavedOpportunity = (id) =>
+  api.delete(`/applications/saved/${id}/`)

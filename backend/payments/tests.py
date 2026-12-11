@@ -1,0 +1,67 @@
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
+
+from organizations.models import Organization, OrganizationMembership
+from payments.models import Payment
+
+
+DEMO_EMAIL = "testuser@mwangaza.com"
+
+
+@override_settings(DEBUG=True, DEVELOPMENT_USER_EMAIL=DEMO_EMAIL)
+class PaymentDevelopmentAuthenticationTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            email=DEMO_EMAIL,
+            password="test-password",
+        )
+        self.organization = Organization.objects.create(
+            name="Demo organization",
+            organization_type="company",
+            email="org@example.com",
+            verification_status="verified",
+        )
+        OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.user,
+            role="owner",
+            status="active",
+        )
+        self.client = APIClient()
+
+    @patch("payments.views.initiate_stk_push", return_value={"ResponseCode": "0"})
+    def test_payment_uses_demo_user_without_jwt(self, initiate_stk_push):
+        response = self.client.post(
+            "/api/payments/initiate/",
+            {
+                "organization": self.organization.pk,
+                "amount": "100",
+                "phone_number": "0712345678",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        payment = Payment.objects.get(pk=response.data["payment"]["id"])
+        self.assertEqual(payment.user, self.user)
+        initiate_stk_push.assert_called_once_with(payment)
+
+    def test_mpesa_callback_remains_public(self):
+        response = self.client.post(
+            "/api/payments/callback/",
+            {
+                "Body": {
+                    "stkCallback": {
+                        "CheckoutRequestID": "unknown-checkout-id",
+                        "ResultCode": 0,
+                        "ResultDesc": "Success",
+                    }
+                }
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)

@@ -1,0 +1,101 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
+
+from applications.models import Application, SavedOpportunity
+from opportunities.models import Opportunity
+
+
+DEMO_EMAIL = "testuser@mwangaza.com"
+
+
+@override_settings(DEBUG=True, DEVELOPMENT_USER_EMAIL=DEMO_EMAIL)
+class ApplicationDevelopmentAuthenticationTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.user = user_model.objects.create_user(
+            email=DEMO_EMAIL,
+            password="test-password",
+        )
+        self.publisher = user_model.objects.create_user(
+            email="publisher@example.com",
+            password="test-password",
+        )
+        self.opportunity = Opportunity.objects.create(
+            title="Approved opportunity",
+            description="An opportunity for API tests",
+            category="employment",
+            publisher_user=self.publisher,
+            status="approved",
+        )
+        self.client = APIClient()
+
+    def test_apply_and_save_use_demo_user_without_jwt(self):
+        application_response = self.client.post(
+            "/api/applications/applications/",
+            {"opportunity": self.opportunity.pk},
+            format="json",
+        )
+        saved_response = self.client.post(
+            "/api/applications/saved/",
+            {"opportunity": self.opportunity.pk},
+            format="json",
+        )
+
+        self.assertEqual(
+            application_response.status_code,
+            201,
+            application_response.data,
+        )
+        self.assertEqual(saved_response.status_code, 201, saved_response.data)
+        self.assertTrue(
+            Application.objects.filter(
+                applicant=self.user,
+                opportunity=self.opportunity,
+            ).exists()
+        )
+        self.assertTrue(
+            SavedOpportunity.objects.filter(
+                user=self.user,
+                opportunity=self.opportunity,
+            ).exists()
+        )
+
+    def test_publisher_status_update_still_checks_publisher_identity(self):
+        application = Application.objects.create(
+            applicant=self.user,
+            opportunity=self.opportunity,
+        )
+
+        response = self.client.patch(
+            f"/api/applications/{application.pk}/status/",
+            {"status": "shortlisted"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 404, response.data)
+
+        self.opportunity.publisher_user = self.user
+        self.opportunity.save(update_fields=["publisher_user"])
+        response = self.client.patch(
+            f"/api/applications/{application.pk}/status/",
+            {"status": "shortlisted"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        application.refresh_from_db()
+        self.assertEqual(application.status, "shortlisted")
+
+    def test_saved_opportunity_can_be_removed_without_jwt(self):
+        saved = SavedOpportunity.objects.create(
+            user=self.user,
+            opportunity=self.opportunity,
+        )
+
+        response = self.client.delete(
+            f"/api/applications/saved/{saved.pk}/"
+        )
+
+        self.assertEqual(response.status_code, 204, response.data)
+        self.assertFalse(SavedOpportunity.objects.filter(pk=saved.pk).exists())

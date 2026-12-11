@@ -1,0 +1,84 @@
+
+from rest_framework import serializers
+from .models import Payment
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Payment
+
+        fields = [
+            'id',
+            'user',
+            'organization',
+            'amount',
+            'phone_number',
+            'checkout_request_id',
+            'merchant_request_id',
+            'mpesa_receipt_number',
+            'result_code',
+            'result_description',
+            'callback_data',
+            'status',
+            'created_at',
+            'updated_at',
+        ]
+
+        read_only_fields = [
+            'id',
+            'user',
+            'checkout_request_id',
+            'merchant_request_id',
+            'mpesa_receipt_number',
+            'result_code',
+            'result_description',
+            'callback_data',
+            'status',
+            'created_at',
+            'updated_at',
+        ]
+
+    def validate_amount(self, value):
+
+        if value <= 0:
+            raise serializers.ValidationError(
+                "Payment amount must be greater than zero."
+            )
+
+        if value != value.to_integral_value():
+            raise serializers.ValidationError(
+                "M-Pesa payments must use whole Kenya Shillings."
+            )
+
+        return value
+
+    def validate_phone_number(self, value):
+
+        phone = (
+            value.strip()
+            .replace(" ", "")
+            .replace("-", "")
+        )
+
+        if phone.startswith("+254"):
+            phone = phone[1:]
+
+        elif phone.startswith("0"):
+            phone = "254" + phone[1:]
+
+        elif phone.startswith(("7", "1")) and len(phone) == 9:
+            phone = "254" + phone
+
+        if (
+            len(phone) != 12
+            or not phone.startswith("254")
+            or phone[3] not in ("7", "1")
+            or not phone.isdigit()
+        ):
+            raise serializers.ValidationError(
+                "Enter a valid Kenyan phone number."
+            )
+
+        return phone
+
