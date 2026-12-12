@@ -87,6 +87,13 @@ class IndividualPublisherProfileSerializer(serializers.ModelSerializer):
 
 
 class OrganizationMembershipSerializer(serializers.ModelSerializer):
+    def validate_role(self, value):
+        if value == 'owner':
+            raise serializers.ValidationError(
+                'Owner privileges cannot be assigned through member invitations.'
+            )
+        return value
+
     class Meta:
         model = OrganizationMembership
         fields = [
@@ -97,4 +104,4 @@ class OrganizationMembershipSerializer(serializers.ModelSerializer):
             'status',
             'joined_at',
         ]
-        read_only_fields = ['id', 'joined_at']
+        read_only_fields = ['id', 'status', 'joined_at']
