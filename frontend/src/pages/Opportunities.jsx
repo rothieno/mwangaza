@@ -93,7 +93,7 @@ export default function Opportunities() {
               <strong>Have an opportunity to share?</strong>
               <span>Join as an individual or organization publisher.</span>
             </div>
-            <Link className="button button--gold" to={canPublish ? (user.role === 'organization' ? '/dashboard/organization' : '/dashboard/publisher') : '/register?role=individual'}>
+            <Link className="button button--gold" to={canPublish ? '/dashboard/organization' : '/register?role=individual'}>
               {canPublish ? 'Publisher workspace' : 'Become a publisher'} <ArrowRight size={17} />
             </Link>
             {!isAuthenticated && <Link className="opportunities-hero__signin" to="/login">Already registered? Sign in</Link>}
