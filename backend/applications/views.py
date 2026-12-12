@@ -56,7 +56,7 @@ class ApplicationListCreateView(generics.ListCreateAPIView):
             application.opportunity,
             "New application received",
             f"{self.request.user.get_full_name() or self.request.user.email} applied for {application.opportunity.title}.",
-            "/dashboard/applications",
+            "/dashboard/organization",
         )
 
 
@@ -104,7 +104,7 @@ class ApplicationStatusUpdateView(generics.UpdateAPIView):
                 updated_application.applicant,
                 "Application status updated",
                 f"Your application for {updated_application.opportunity.title} is now {updated_application.get_status_display().lower()}.",
-                "/dashboard/applications",
+                "/dashboard",
             )
 
     def get_queryset(self):
