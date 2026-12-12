@@ -94,7 +94,7 @@ export default function Opportunities() {
               <span>Join as an individual or organization publisher.</span>
             </div>
             <Link className="button button--gold" to={canPublish ? '/dashboard/publisher' : '/register?role=individual'}>
-              {canPublish ? 'Publisher workspace' : 'Become a publisher'} <ArrowRight size={17} />
+              {canPublish ? 'Complete publisher setup' : 'Become a publisher'} <ArrowRight size={17} />
             </Link>
             {!isAuthenticated && <Link className="opportunities-hero__signin" to="/login">Already registered? Sign in</Link>}
           </div>
