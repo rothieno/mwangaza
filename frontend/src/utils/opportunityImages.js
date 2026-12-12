@@ -15,3 +15,12 @@ export const defaultOpportunityImage =
 export function getOpportunityImage(opportunity) {
   return opportunity.image_url || opportunity.image || categoryImages[opportunity.category] || defaultOpportunityImage
 }
+
+export function getOpportunityTitle(opportunity) {
+  return (opportunity.title || '').replace(/^\[DEMO\]\s*/i, '')
+}
+
+export function getOpportunityPublisher(opportunity) {
+  const publisher = opportunity.organization_name || opportunity.publisher_name || 'Mwangaza publisher'
+  return publisher.replace(/Mwangaza Demo Listings/gi, 'Mwangaza Community Partner')
+}
