@@ -4,6 +4,7 @@ from rest_framework.test import APIClient
 
 from applications.models import Application, SavedOpportunity
 from opportunities.models import Opportunity
+from notifications.models import Notification
 
 
 DEMO_EMAIL = "testuser@mwangaza.com"
@@ -138,6 +139,39 @@ class ApplicationAuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         application.refresh_from_db()
         self.assertEqual(application.status, "shortlisted")
+
+    def test_applying_notifies_the_opportunity_publisher(self):
+        self.opportunity.publisher_user = self.publisher
+        self.opportunity.save(update_fields=["publisher_user"])
+
+        response = self.client.post(
+            "/api/applications/applications/",
+            {"opportunity": self.opportunity.pk},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        notification = Notification.objects.get(recipient=self.publisher)
+        self.assertEqual(notification.title, "New application received")
+        self.assertIn(self.opportunity.title, notification.message)
+
+    def test_application_status_change_notifies_the_applicant(self):
+        application = Application.objects.create(
+            applicant=self.user,
+            opportunity=self.opportunity,
+        )
+        self.client.force_authenticate(user=self.publisher)
+
+        response = self.client.patch(
+            f"/api/applications/{application.pk}/status/",
+            {"status": "shortlisted"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        notification = Notification.objects.get(recipient=self.user)
+        self.assertEqual(notification.title, "Application status updated")
+        self.assertIn("shortlisted", notification.message.lower())
 
     def test_saved_opportunity_can_be_removed_without_jwt(self):
         saved = SavedOpportunity.objects.create(
