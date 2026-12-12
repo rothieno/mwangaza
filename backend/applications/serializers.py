@@ -5,12 +5,17 @@ from .models import Application, SavedOpportunity
 
 
 class ApplicationSerializer(serializers.ModelSerializer):
+    opportunity_title = serializers.CharField(
+        source='opportunity.title',
+        read_only=True,
+    )
 
     class Meta:
         model = Application
         fields = [
             'id',
             'opportunity',
+            'opportunity_title',
             'cover_letter',
             'cv',
             'supporting_document',
@@ -21,13 +26,13 @@ class ApplicationSerializer(serializers.ModelSerializer):
 
         read_only_fields = [
             'id',
+            'opportunity_title',
             'status',
             'applied_at',
             'updated_at',
         ]
 
     def validate_opportunity(self, opportunity):
-
         if opportunity.status != 'approved':
             raise serializers.ValidationError(
                 "This opportunity is not currently available."
@@ -51,20 +56,54 @@ class ApplicationSerializer(serializers.ModelSerializer):
         return opportunity
 
 
+class PublisherApplicationSerializer(serializers.ModelSerializer):
+    applicant_name = serializers.SerializerMethodField()
+    applicant_email = serializers.EmailField(
+        source='applicant.email',
+        read_only=True,
+    )
+    opportunity_title = serializers.CharField(
+        source='opportunity.title',
+        read_only=True,
+    )
 
+    class Meta:
+        model = Application
+        fields = [
+            'id',
+            'applicant_name',
+            'applicant_email',
+            'opportunity',
+            'opportunity_title',
+            'cover_letter',
+            'cv',
+            'supporting_document',
+            'status',
+            'applied_at',
+            'updated_at',
+        ]
+
+    def get_applicant_name(self, obj):
+        name = f"{obj.applicant.first_name} {obj.applicant.last_name}".strip()
+        return name or obj.applicant.email
 
 
 class SavedOpportunitySerializer(serializers.ModelSerializer):
+    opportunity_title = serializers.CharField(
+        source='opportunity.title',
+        read_only=True,
+    )
 
     class Meta:
         model = SavedOpportunity
         fields = [
             'id',
             'opportunity',
+            'opportunity_title',
             'saved_at',
         ]
 
-        read_only_fields = ['id', 'saved_at']
+        read_only_fields = ['id', 'opportunity_title', 'saved_at']
 
     def validate(self, attrs):
         request = self.context.get('request')
@@ -85,13 +124,13 @@ class SavedOpportunitySerializer(serializers.ModelSerializer):
 
         return attrs
 
- 
+
 class ApplicationStatusSerializer(serializers.ModelSerializer):
     status = serializers.ChoiceField(
         choices=[
             ('under_review', 'Under Review'),
             ('shortlisted', 'Shortlisted'),
-            ('rejected', 'Rejected'), 
+            ('rejected', 'Rejected'),
             ('accepted', 'Accepted'),
         ]
     )
@@ -99,4 +138,3 @@ class ApplicationStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = Application
         fields = ['status']
-   
