@@ -9,7 +9,7 @@ import {
 } from '../services/applicationService'
 import { getOpportunity } from '../services/opportunityService'
 import { formatDate, titleCase } from '../utils/format'
-import { defaultOpportunityImage, getOpportunityImage } from '../utils/opportunityImages'
+import { defaultOpportunityImage, getOpportunityImage, getOpportunityPublisher, getOpportunityTitle } from '../utils/opportunityImages'
 
 export default function OpportunityDetails() {
   const { id } = useParams()
@@ -18,6 +18,7 @@ export default function OpportunityDetails() {
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
   const [action, setAction] = useState('')
+  const opportunityTitle = opportunity ? getOpportunityTitle(opportunity) : ''
 
   const loadOpportunity = async () => {
     try {
@@ -74,9 +75,9 @@ export default function OpportunityDetails() {
             }}
           />
           <span className="tag">{titleCase(opportunity.category)}</span>
-          <h1>{opportunity.title}</h1>
+          <h1>{opportunityTitle}</h1>
           <p className="details-page__publisher">
-            {opportunity.organization_name || opportunity.publisher_name || 'Mwangaza publisher'}
+            {getOpportunityPublisher(opportunity)}
           </p>
           <div className="details-meta">
             <span><MapPin size={17} /> {opportunity.is_remote ? 'Remote' : opportunity.county || 'Kenya'}</span>
