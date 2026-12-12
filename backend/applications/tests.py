@@ -15,10 +15,14 @@ class ApplicationAuthenticationTests(TestCase):
         self.user = user_model.objects.create_user(
             email=DEMO_EMAIL,
             password="test-password",
+            first_name="Test",
+            last_name="Applicant",
         )
         self.publisher = user_model.objects.create_user(
             email="publisher@example.com",
             password="test-password",
+            first_name="Sample",
+            last_name="Publisher",
         )
         self.opportunity = Opportunity.objects.create(
             title="Approved opportunity",
@@ -48,6 +52,14 @@ class ApplicationAuthenticationTests(TestCase):
             application_response.data,
         )
         self.assertEqual(saved_response.status_code, 201, saved_response.data)
+        self.assertEqual(
+            application_response.data["opportunity_title"],
+            self.opportunity.title,
+        )
+        self.assertEqual(
+            saved_response.data["opportunity_title"],
+            self.opportunity.title,
+        )
         self.assertTrue(
             Application.objects.filter(
                 applicant=self.user,
@@ -59,6 +71,30 @@ class ApplicationAuthenticationTests(TestCase):
                 user=self.user,
                 opportunity=self.opportunity,
             ).exists()
+        )
+
+    def test_publisher_application_list_includes_applicant_details(self):
+        self.opportunity.publisher_user = self.user
+        self.opportunity.save(update_fields=["publisher_user"])
+        application = Application.objects.create(
+            applicant=self.publisher,
+            opportunity=self.opportunity,
+        )
+
+        response = self.client.get("/api/applications/publisher/")
+
+        self.assertEqual(response.status_code, 200, response.data)
+        result = response.data.get("results", response.data)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["id"], application.pk)
+        self.assertEqual(result[0]["applicant_name"], "Sample Publisher")
+        self.assertEqual(
+            result[0]["applicant_email"],
+            self.publisher.email,
+        )
+        self.assertEqual(
+            result[0]["opportunity_title"],
+            self.opportunity.title,
         )
 
     def test_publisher_status_update_still_checks_publisher_identity(self):
