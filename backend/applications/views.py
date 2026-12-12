@@ -19,6 +19,11 @@ class IsOpportunityPublisher(BasePermission):
         if request.user.is_staff:
             return True
 
+        # A publisher must never review or change the status of their own
+        # application, even when they also own the opportunity.
+        if obj.applicant_id == request.user.pk:
+            return False
+
         opportunity = obj.opportunity
 
         if opportunity.publisher_user == request.user:
@@ -70,6 +75,8 @@ class PublisherApplicationsView(generics.ListAPIView):
                     'owner', 'editor', 'publisher'
                 ]
             )
+        ).exclude(
+            applicant=user
         ).distinct()
 
 
@@ -95,6 +102,8 @@ class ApplicationStatusUpdateView(generics.UpdateAPIView):
                     'owner', 'editor', 'publisher'
                 ]
             )
+        ).exclude(
+            applicant=user
         ).distinct()
 
 
