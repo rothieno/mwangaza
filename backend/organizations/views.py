@@ -12,6 +12,8 @@ from .models import (
     OrganizationMembership,
     PublisherVerificationDecision,
 )
+from notifications.services import create_notification, notify_opportunity_publishers
+
 from .serializers import (
     IndividualPublisherProfileSerializer,
     OrganizationMembershipSerializer,
@@ -179,6 +181,17 @@ class OrganizationVerificationView(APIView):
             'verified_at',
             'updated_at',
         ])
+        for membership in organization.memberships.filter(
+            status='active',
+            role='owner',
+        ).select_related('user'):
+            create_notification(
+                membership.user,
+                "Organization verification updated",
+                f'{organization.name} was {new_status}.'
+                + (f" Feedback: {organization.verification_feedback}" if organization.verification_feedback else ""),
+                "/dashboard/publisher",
+            )
         PublisherVerificationDecision.objects.create(
             organization=organization,
             administrator=request.user,
@@ -239,6 +252,13 @@ class IndividualPublisherVerificationView(APIView):
             'verified_by',
             'verified_at',
         ])
+        create_notification(
+            profile.user,
+            "Publisher verification updated",
+            f'Your publisher profile was {new_status}.'
+            + (f" Feedback: {profile.verification_feedback}" if profile.verification_feedback else ""),
+            "/dashboard/publisher",
+        )
         PublisherVerificationDecision.objects.create(
             individual=profile,
             administrator=request.user,
