@@ -97,12 +97,16 @@ class IndividualPublisherProfileView(generics.RetrieveUpdateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_object(self):
+        # Only accounts explicitly registered as individual publishers may
+        # create or access an individual publisher verification profile.
+        if self.request.user.role != 'individual':
+            raise PermissionDenied(
+                'Register as an individual publisher to access this profile.'
+            )
+
         profile, _ = IndividualPublisherProfile.objects.get_or_create(
             user=self.request.user
         )
-        if self.request.user.role != 'individual':
-            self.request.user.role = 'individual'
-            self.request.user.save(update_fields=['role'])
         return profile
 
     def patch(self, request, *args, **kwargs):
