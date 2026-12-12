@@ -4,6 +4,8 @@ from rest_framework import generics
 from rest_framework.permissions import BasePermission, IsAuthenticated
 
 from .models import Application, SavedOpportunity
+from notifications.services import create_notification, notify_opportunity_publishers
+
 from .serializers import (
     ApplicationSerializer,
     PublisherApplicationSerializer,
@@ -49,7 +51,13 @@ class ApplicationListCreateView(generics.ListCreateAPIView):
         )
 
     def perform_create(self, serializer):
-        serializer.save(applicant=self.request.user)
+        application = serializer.save(applicant=self.request.user)
+        notify_opportunity_publishers(
+            application.opportunity,
+            "New application received",
+            f"{self.request.user.get_full_name() or self.request.user.email} applied for {application.opportunity.title}.",
+            "/dashboard/applications",
+        )
 
 
 class PublisherApplicationsView(generics.ListAPIView):
@@ -86,6 +94,18 @@ class ApplicationStatusUpdateView(generics.UpdateAPIView):
         IsAuthenticated,
         IsOpportunityPublisher
     ]
+
+    def perform_update(self, serializer):
+        application = self.get_object()
+        previous_status = application.status
+        updated_application = serializer.save()
+        if updated_application.status != previous_status:
+            create_notification(
+                updated_application.applicant,
+                "Application status updated",
+                f"Your application for {updated_application.opportunity.title} is now {updated_application.get_status_display().lower()}.",
+                "/dashboard/applications",
+            )
 
     def get_queryset(self):
         user = self.request.user
