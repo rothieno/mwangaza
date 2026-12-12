@@ -16,6 +16,8 @@ from .models import (
     Opportunity,
     OpportunityModerationDecision,
 )
+from notifications.services import notify_opportunity_publishers
+
 from .serializers import OpportunitySerializer
 
 
@@ -238,6 +240,13 @@ class OpportunityModerationView(APIView):
             'reviewed_at',
             'updated_at',
         ])
+        notify_opportunity_publishers(
+            opportunity,
+            "Opportunity review completed",
+            f'Your opportunity "{opportunity.title}" was {new_status}.'
+            + (f" Feedback: {opportunity.moderation_feedback}" if opportunity.moderation_feedback else ""),
+            f"/opportunities/{opportunity.pk}",
+        )
         OpportunityModerationDecision.objects.create(
             opportunity=opportunity,
             administrator=request.user,
