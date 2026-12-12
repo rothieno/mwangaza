@@ -3,6 +3,12 @@ from .models import Opportunity
 
 
 class OpportunitySerializer(serializers.ModelSerializer):
+    def validate_supporting_document(self, value):
+        if value.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError('Supporting documents must be 5 MB or smaller.')
+        if not value.name.lower().endswith(('.pdf', '.jpg', '.jpeg', '.png')):
+            raise serializers.ValidationError('Use PDF, JPG, or PNG for opportunity documents.')
+        return value
     publisher_name = serializers.CharField(
         source='publisher_user.get_full_name',
         read_only=True
@@ -28,9 +34,16 @@ class OpportunitySerializer(serializers.ModelSerializer):
             'county',
             'is_remote',
             'eligibility',
+            'required_qualifications',
+            'benefits',
+            'contact_email',
+            'contact_phone',
+            'supporting_document',
             'application_url',
             'deadline',
             'status',
+            'moderation_feedback',
+            'reviewed_at',
             'created_at',
             'updated_at',
         ]
@@ -39,6 +52,8 @@ class OpportunitySerializer(serializers.ModelSerializer):
             'id',
             'publisher_user',
             'status',
+            'moderation_feedback',
+            'reviewed_at',
             'created_at',
             'updated_at',
         ]
@@ -50,9 +65,9 @@ class OpportunitySerializer(serializers.ModelSerializer):
         # Validate ownership when creating an opportunity
         if request and request.method == 'POST':
             if organization:
-                if organization.verification_status != 'verified':
+                if organization.verification_status != 'approved':
                     raise serializers.ValidationError(
-                        "Only verified organizations can publish opportunities."
+                        "Only approved organizations can publish opportunities."
                     )
 
                 membership = organization.memberships.filter(
@@ -71,12 +86,12 @@ class OpportunitySerializer(serializers.ModelSerializer):
 
                 profile = IndividualPublisherProfile.objects.filter(
                     user=request.user,
-                    verification_status='verified'
+                    verification_status='approved'
                 ).exists()
 
                 if not profile:
                     raise serializers.ValidationError(
-                        "You need a verified individual publisher profile to publish."
+                        "You need an approved individual publisher profile to publish."
                     )
 
         # Prevent changing the publisher after creation

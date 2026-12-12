@@ -11,8 +11,7 @@ from payments.models import Payment
 DEMO_EMAIL = "testuser@mwangaza.com"
 
 
-@override_settings(DEBUG=True, DEVELOPMENT_USER_EMAIL=DEMO_EMAIL)
-class PaymentDevelopmentAuthenticationTests(TestCase):
+class PaymentAuthenticationTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
             email=DEMO_EMAIL,
@@ -22,7 +21,7 @@ class PaymentDevelopmentAuthenticationTests(TestCase):
             name="Demo organization",
             organization_type="company",
             email="org@example.com",
-            verification_status="verified",
+            verification_status="approved",
         )
         OrganizationMembership.objects.create(
             organization=self.organization,
@@ -31,6 +30,7 @@ class PaymentDevelopmentAuthenticationTests(TestCase):
             status="active",
         )
         self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
 
     @patch("payments.views.initiate_stk_push", return_value={"ResponseCode": "0"})
     def test_payment_uses_demo_user_without_jwt(self, initiate_stk_push):
@@ -38,6 +38,7 @@ class PaymentDevelopmentAuthenticationTests(TestCase):
             "/api/payments/initiate/",
             {
                 "organization": self.organization.pk,
+                "purpose": "Platform support",
                 "amount": "100",
                 "phone_number": "0712345678",
             },

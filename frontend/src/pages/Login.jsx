@@ -1,4 +1,4 @@
-import { ArrowRight, LockKeyhole } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
@@ -63,10 +63,6 @@ export default function Login() {
               placeholder="Enter your password"
             />
           </label>
-          <div className="demo-note">
-            <LockKeyhole size={18} />
-            Demo mode uses the configured development user after valid login.
-          </div>
           {(errors.detail || errors.non_field_errors) && (
             <p className="form-error">{errors.detail || errors.non_field_errors}</p>
           )}

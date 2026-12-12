@@ -10,7 +10,9 @@ load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")# M-Pesa Daraja ConfiguMPESA_CALLBACK_URL = os.getenv('MPESA_CALLBACK_URL')ration
+load_dotenv(BASE_DIR / ".env")
+
+# M-Pesa Daraja configuration
 
 MPESA_CONSUMER_KEY = os.getenv("MPESA_CONSUMER_KEY")
 MPESA_SHORTCODE = os.getenv('MPESA_SHORTCODE')
@@ -25,7 +27,10 @@ DEVELOPMENT_USER_EMAIL = os.getenv("DEVELOPMENT_USER_EMAIL")
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-d!0z$s1#_5bqcz1bd#@%^t4hr*1jdyiidy=b3#8xlqhx+=-qcz'
+SECRET_KEY = os.getenv(
+    "DJANGO_SECRET_KEY",
+    "django-insecure-development-only-key",
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DEBUG", "True").lower() in {
@@ -36,9 +41,12 @@ DEBUG = os.getenv("DEBUG", "True").lower() in {
 }
 
 ALLOWED_HOSTS = [
-    'localhost',
-    '127.0.0.1',
-    'unworried-corridor-amusing.ngrok-free.dev',
+    host.strip()
+    for host in os.getenv(
+        "ALLOWED_HOSTS",
+        "localhost,127.0.0.1",
+    ).split(",")
+    if host.strip()
 ]
 
 
@@ -58,6 +66,7 @@ INSTALLED_APPS = [
     'opportunities',
     'applications',
     'payments',
+    'notifications',
 ]
 
 MIDDLEWARE = [
@@ -156,6 +165,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # Email
@@ -170,17 +181,14 @@ AUTH_USER_MODEL = "accounts.User"
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'accounts.permissions.development.DevelopmentUserAuthentication',
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
-    ] if DEBUG else [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],
 
     'DEFAULT_PERMISSION_CLASSES': [
-        'accounts.permissions.development.DevelopmentUserPermission',
-    ] if DEBUG else [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 12,
 }
 
 

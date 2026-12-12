@@ -8,6 +8,14 @@ class RegisterSerializer(serializers.ModelSerializer):
         style={'input_type': 'password'},
         min_length=8,
     )
+    role = serializers.ChoiceField(
+        choices=[
+            ('youth', 'Youth'),
+            ('organization', 'Organization'),
+            ('individual', 'Individual Publisher'),
+        ],
+        default='youth',
+    )
 
     class Meta:
         model = User
@@ -16,7 +24,8 @@ class RegisterSerializer(serializers.ModelSerializer):
             'first_name',
             'last_name',
             'email',
-            'password'
+            'password',
+            'role',
         ]
 
     def create(self, validated_data):
@@ -24,7 +33,8 @@ class RegisterSerializer(serializers.ModelSerializer):
             email=validated_data['email'],
             password=validated_data['password'],
             first_name=validated_data['first_name'],
-            last_name=validated_data['last_name']
+            last_name=validated_data['last_name'],
+            role=validated_data.get('role', 'youth'),
         )
         return user
 
@@ -36,9 +46,13 @@ class YouthProfileSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'county',
+            'profile_photo',
             'education_level',
             'institution',
             'biography',
+            'skills',
+            'experience',
+            'cv',
             'career_interests',
             'created_at',
             'updated_at',

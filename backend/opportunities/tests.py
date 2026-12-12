@@ -13,19 +13,19 @@ from opportunities.models import Opportunity
 DEMO_EMAIL = "testuser@mwangaza.com"
 
 
-@override_settings(DEBUG=True, DEVELOPMENT_USER_EMAIL=DEMO_EMAIL)
-class OpportunityDevelopmentAuthenticationTests(TestCase):
+class OpportunityAuthenticationTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
             email=DEMO_EMAIL,
             password="test-password",
         )
         self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
 
     def test_individual_publisher_creates_opportunity_without_jwt(self):
         IndividualPublisherProfile.objects.create(
             user=self.user,
-            verification_status="verified",
+            verification_status="approved",
         )
 
         response = self.client.post(
@@ -47,7 +47,7 @@ class OpportunityDevelopmentAuthenticationTests(TestCase):
             name="Demo organization",
             organization_type="company",
             email="org@example.com",
-            verification_status="verified",
+            verification_status="approved",
         )
         payload = {
             "title": "Organization opportunity",
@@ -61,7 +61,7 @@ class OpportunityDevelopmentAuthenticationTests(TestCase):
             payload,
             format="json",
         )
-        self.assertEqual(denied.status_code, 400)
+        self.assertEqual(denied.status_code, 403)
 
         OrganizationMembership.objects.create(
             organization=organization,
@@ -97,3 +97,62 @@ class OpportunityDevelopmentAuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         opportunity.refresh_from_db()
         self.assertEqual(opportunity.title, "Updated title")
+
+    def test_unverified_individual_cannot_create_opportunity(self):
+        IndividualPublisherProfile.objects.create(
+            user=self.user,
+            verification_status="pending",
+        )
+        response = self.client.post(
+            "/api/opportunities/",
+            {
+                "title": "Unverified opportunity",
+                "description": "Must not be accepted",
+                "category": "employment",
+            },
+            format="json",
+        )
+        self.assertIn(response.status_code, (403, 400))
+
+    def test_pending_opportunity_is_not_public_and_administrator_can_approve(self):
+        IndividualPublisherProfile.objects.create(
+            user=self.user,
+            verification_status="approved",
+        )
+        created = self.client.post(
+            "/api/opportunities/",
+            {
+                "title": "Pending review",
+                "description": "Requires administrator approval",
+                "category": "employment",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201, created.data)
+        opportunity = Opportunity.objects.get(pk=created.data["id"])
+        self.assertEqual(opportunity.status, "pending")
+
+        public = APIClient().get(
+            f"/api/opportunities/{opportunity.pk}/",
+            HTTP_HOST="127.0.0.1",
+        )
+        self.assertEqual(public.status_code, 404)
+
+        administrator = get_user_model().objects.create_superuser(
+            email="admin@example.com",
+            password="test-password",
+        )
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=administrator)
+        moderated = admin_client.patch(
+            f"/api/opportunities/{opportunity.pk}/moderate/",
+            {
+                "status": "approved",
+                "moderation_feedback": "Approved after review",
+            },
+            format="json",
+        )
+        self.assertEqual(moderated.status_code, 200, moderated.data)
+        opportunity.refresh_from_db()
+        self.assertEqual(opportunity.status, "approved")
+        self.assertEqual(opportunity.reviewed_by, administrator)

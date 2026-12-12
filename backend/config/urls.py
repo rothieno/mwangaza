@@ -14,9 +14,12 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenRefreshView
+from accounts.views import MwangazaTokenObtainPairView
 from django.contrib import admin
 from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
 
 
 urlpatterns = [
@@ -26,14 +29,19 @@ urlpatterns = [
     path('api/accounts/', include('accounts.urls')),
 
     # JWT authentication URLs
-    path('api/token/', TokenObtainPairView.as_view(), 
+    path('api/token/',MwangazaTokenObtainPairView.as_view(), 
          name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(),
           name='token_refresh'),
 
     path('api/applications/', include('applications.urls')),
     path('api/opportunities/', include('opportunities.urls')),
+    path('api/organizations/', include('organizations.urls')),
 
     path('api/payments/', include('payments.urls')),
+    path('api/notifications/', include('notifications.urls')),
     
     ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

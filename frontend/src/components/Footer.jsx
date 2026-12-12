@@ -36,7 +36,7 @@ export default function Footer() {
       </div>
       <div className="container footer__bottom">
         <span>© {currentYear} Mwangaza. Built for Kenyan youth.</span>
-        <span>Demo environment · M-Pesa Sandbox</span>
+        <span>M-Pesa Sandbox environment</span>
       </div>
     </footer>
   )

@@ -1,5 +1,5 @@
 import { SlidersHorizontal } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import ErrorState from '../components/ErrorState'
 import Loading from '../components/Loading'
@@ -7,7 +7,7 @@ import OpportunityCard from '../components/OpportunityCard'
 import SearchBar from '../components/SearchBar'
 import { getOpportunities } from '../services/opportunityService'
 
-const categories = ['', 'employment', 'internship', 'scholarship', 'training', 'entrepreneurship', 'mentorship', 'volunteering']
+const categories = ['', 'employment', 'internship', 'attachment', 'scholarship', 'training', 'entrepreneurship', 'mentorship', 'volunteering']
 const types = ['', 'full_time', 'part_time', 'remote', 'hybrid', 'physical', 'other']
 
 export default function Opportunities() {
@@ -15,6 +15,8 @@ export default function Opportunities() {
   const [opportunities, setOpportunities] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ count: 0, next: null, previous: null })
   const [filters, setFilters] = useState({
     search: searchParams.get('search') || '',
     category: searchParams.get('category') || '',
@@ -30,8 +32,15 @@ export default function Opportunities() {
         category: filters.category || undefined,
         county: filters.county || undefined,
         remote: filters.remote || undefined,
+        type: filters.opportunity_type || undefined,
+        page,
       })
       setOpportunities(response.data.results || response.data)
+      setPagination({
+        count: response.data.count ?? (response.data.results || response.data).length,
+        next: response.data.next,
+        previous: response.data.previous,
+      })
     } catch (requestError) {
       setError(requestError.userMessage)
     } finally {
@@ -41,16 +50,12 @@ export default function Opportunities() {
 
   useEffect(() => {
     void loadOpportunities()
-  }, [filters.search, filters.category, filters.county, filters.remote])
+  }, [filters.search, filters.category, filters.county, filters.remote, filters.opportunity_type, page])
 
-  const filtered = useMemo(() => {
-    if (!filters.opportunity_type) return opportunities
-    return opportunities.filter(
-      (opportunity) => opportunity.opportunity_type === filters.opportunity_type,
-    )
-  }, [opportunities, filters.opportunity_type])
+  const filtered = opportunities
 
   const updateFilter = (name, value) => {
+    setPage(1)
     setFilters((current) => ({ ...current, [name]: value }))
     const next = new URLSearchParams(searchParams)
     if (value) next.set(name === 'opportunity_type' ? 'type' : name, value)
@@ -121,7 +126,7 @@ export default function Opportunities() {
           {!loading && !error && (
             <>
               <div className="results-heading">
-                <strong>{filtered.length} opportunities</strong>
+                <strong>{pagination.count} opportunities</strong>
                 <span>Approved opportunities from the Mwangaza community</span>
               </div>
               {filtered.length ? (
@@ -134,6 +139,26 @@ export default function Opportunities() {
                 <div className="empty-state">
                   <h3>No opportunities match your filters</h3>
                   <p>Try broadening your search or clearing one of the filters.</p>
+                </div>
+              )}
+              {(pagination.previous || pagination.next) && (
+                <div className="pagination-controls">
+                  <button
+                    type="button"
+                    className="button button--outline"
+                    disabled={!pagination.previous}
+                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--outline"
+                    disabled={!pagination.next}
+                    onClick={() => setPage((current) => current + 1)}
+                  >
+                    Next
+                  </button>
                 </div>
               )}
             </>

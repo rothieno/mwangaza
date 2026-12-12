@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from organizations.models import OrganizationMembership
-from accounts.permissions.development import DevelopmentUserPermission
+from rest_framework.permissions import IsAuthenticated
 
 from .models import Payment
 from .serializers import PaymentSerializer
@@ -18,7 +18,7 @@ from .mpesa import initiate_stk_push
 class PaymentListView(generics.ListAPIView):
 
     serializer_class = PaymentSerializer
-    permission_classes = [DevelopmentUserPermission]
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         return Payment.objects.filter(
@@ -26,9 +26,17 @@ class PaymentListView(generics.ListAPIView):
         ).order_by('-created_at')
 
 
+class PaymentDetailView(generics.RetrieveAPIView):
+    serializer_class = PaymentSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Payment.objects.filter(user=self.request.user)
+
+
 class InitiatePaymentView(APIView):
 
-    permission_classes = [DevelopmentUserPermission]
+    permission_classes = [IsAuthenticated]
 
     def has_organization_permission(self, user, organization):
 
@@ -76,6 +84,24 @@ class InitiatePaymentView(APIView):
             try:
 
                 mpesa_response = initiate_stk_push(payment)
+
+                if str(mpesa_response.get('ResponseCode')) != '0':
+                    payment.status = 'failed'
+                    payment.result_code = str(
+                        mpesa_response.get('ResponseCode', '')
+                    )
+                    payment.result_description = mpesa_response.get(
+                        'ResponseDescription',
+                        'STK Push request was rejected.',
+                    )
+                    payment.save(
+                        update_fields=[
+                            'status',
+                            'result_code',
+                            'result_description',
+                            'updated_at',
+                        ]
+                    )
 
                 return Response({
                     'message': 'STK Push request processed.',
@@ -141,7 +167,7 @@ class MpesaCallbackView(APIView):
                     checkout_request_id=checkout_request_id
                 )
 
-                if payment.status in ['completed', 'failed']:
+                if payment.status in ['completed', 'failed', 'cancelled', 'timed_out']:
                     logger.info(
                         'Duplicate callback ignored for payment ID: %s',
                         payment.id
@@ -175,20 +201,31 @@ class MpesaCallbackView(APIView):
                     )
 
                     if not receipt:
+                        payment.status = 'failed'
+                        payment.result_description = (
+                            'Successful result received without an M-Pesa receipt.'
+                        )
+                        payment.save()
                         logger.warning(
-                            'Successful callback missing receipt: %s',
-                            checkout_request_id
+                            'Successful callback missing receipt for payment ID: %s',
+                            payment.id
                         )
                         return Response(
-                            {'error': 'Missing M-Pesa receipt'},
-                            status=status.HTTP_400_BAD_REQUEST
+                            {'ResultCode': 0, 'ResultDesc': 'Accepted'},
+                            status=status.HTTP_200_OK
                         )
 
                     payment.mpesa_receipt_number = receipt
                     payment.status = 'completed'
 
                 else:
-                    payment.status = 'failed'
+                    result_code_text = str(result_code)
+                    if result_code_text == '1032':
+                        payment.status = 'cancelled'
+                    elif result_code_text in {'1037', '1001'}:
+                        payment.status = 'timed_out'
+                    else:
+                        payment.status = 'failed'
 
                 payment.save()
 

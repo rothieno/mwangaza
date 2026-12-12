@@ -12,6 +12,9 @@ import OrganizationDashboard from './pages/OrganizationDashboard'
 import Payments from './pages/Payments'
 import NotFound from './pages/NotFound'
 import ProtectedRoute from './components/ProtectedRoute'
+import AdminVerification from './pages/AdminVerification'
+import PublisherOnboarding from './pages/PublisherOnboarding'
+import AdminRoute from './components/AdminRoute'
 
 function App() {
   return (
@@ -31,6 +34,10 @@ function App() {
         <Route path="dashboard" element={<DashboardLayout />}>
           <Route index element={<UserDashboard />} />
           <Route path="organization" element={<OrganizationDashboard />} />
+          <Route element={<AdminRoute />}>
+            <Route path="admin" element={<AdminVerification />} />
+          </Route>
+          <Route path="publisher" element={<PublisherOnboarding />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFound />} />

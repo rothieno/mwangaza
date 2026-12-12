@@ -28,6 +28,8 @@ export default function AuthProvider({ children }) {
         const storedUser = readStoredUser()
         const nextUser = {
           email: storedUser?.email || '',
+          role: storedUser?.role || '',
+          is_staff: storedUser?.is_staff || false,
           profile: response.data,
         }
         localStorage.setItem('mwangaza_user', JSON.stringify(nextUser))
@@ -64,7 +66,12 @@ export default function AuthProvider({ children }) {
     localStorage.setItem('mwangaza_refresh', response.data.refresh)
 
     const profile = await getProfile()
-    const nextUser = { email, profile: profile.data }
+    const nextUser = {
+      email,
+      role: response.data.role || '',
+      is_staff: Boolean(response.data.is_staff),
+      profile: profile.data,
+    }
     localStorage.setItem('mwangaza_user', JSON.stringify(nextUser))
     setUser(nextUser)
     return nextUser

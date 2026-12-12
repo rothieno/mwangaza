@@ -11,6 +11,7 @@ class Payment(models.Model):
         ('completed', 'Completed'),
         ('failed', 'Failed'),
         ('cancelled', 'Cancelled'),
+        ('timed_out', 'Timed Out'),
     ]
 
     user = models.ForeignKey(
@@ -28,6 +29,8 @@ class Payment(models.Model):
         blank=True,
         related_name='payments'
     )
+
+    purpose = models.CharField(max_length=200, blank=True)
 
     amount = models.DecimalField(
         max_digits=10,
