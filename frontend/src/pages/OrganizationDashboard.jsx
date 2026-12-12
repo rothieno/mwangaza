@@ -13,6 +13,7 @@ import {
   closeOpportunity,
 } from '../services/opportunityService'
 import { formatDate, titleCase } from '../utils/format'
+import { getOpportunityTitle } from '../utils/opportunityImages'
 import { getAuthorizedOrganizations } from '../services/organizationService'
 
 const initialForm = {
@@ -223,7 +224,7 @@ export default function OrganizationDashboard() {
             <div className="table-wrap"><table><thead><tr><th>Title</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody>
               {opportunities.map((item) => (
                 <tr key={item.id}>
-                  <td>{item.title}</td>
+                  <td>{getOpportunityTitle(item)}</td>
                   <td><span className={`status status--${item.status}`}>{titleCase(item.status)}</span></td>
                   <td>{formatDate(item.created_at)}</td>
                   <td>
