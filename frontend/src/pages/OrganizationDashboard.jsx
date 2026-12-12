@@ -254,7 +254,7 @@ export default function OrganizationDashboard() {
           <div className="panel-heading"><div><h2>Applicant management</h2><p>Update only statuses supported by the API.</p></div></div>
           {applications.length ? (
             <div className="table-wrap"><table><thead><tr><th>Applicant</th><th>Opportunity</th><th>Status</th><th>Action</th></tr></thead><tbody>
-              {applications.map((item) => <tr key={item.id}><td>Applicant #{item.applicant || '—'}</td><td>Opportunity #{item.opportunity}</td><td>{titleCase(item.status)}</td><td>
+              {applications.map((item) => <tr key={item.id}><td><div>{item.applicant_name || item.applicant_email || 'Applicant'}</div><small>{item.applicant_email}</small></td><td>{item.opportunity_title || `Opportunity #${item.opportunity}`}</td><td>{titleCase(item.status)}</td><td>
                 <select aria-label={`Update application ${item.id}`} value={item.status} onChange={(event) => changeStatus(item.id, event.target.value)}>
                   <option value="submitted">Submitted</option><option value="under_review">Under review</option>
                   <option value="shortlisted">Shortlisted</option><option value="rejected">Rejected</option><option value="accepted">Accepted</option>
