@@ -3,12 +3,14 @@ import { Bell, CheckCheck, ExternalLink } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import {
   getNotifications,
+  getUnreadNotificationCount,
   markAllNotificationsRead,
   markNotificationRead,
 } from '../services/notificationService'
 
 export default function Notifications() {
   const [notifications, setNotifications] = useState([])
+  const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -19,6 +21,8 @@ export default function Notifications() {
       const response = await getNotifications()
       const data = response.data
       setNotifications(Array.isArray(data) ? data : data.results || [])
+      const countResponse = await getUnreadNotificationCount()
+      setUnreadCount(countResponse.data.unread_count || 0)
     } catch (requestError) {
       setError(requestError.userMessage || 'Unable to load notifications.')
     } finally {
@@ -30,14 +34,13 @@ export default function Notifications() {
     loadNotifications()
   }, [])
 
-  const unreadCount = notifications.filter((item) => !item.is_read).length
-
   const handleRead = async (id) => {
     try {
       await markNotificationRead(id)
       setNotifications((current) =>
         current.map((item) => item.id === id ? { ...item, is_read: true } : item),
       )
+      setUnreadCount((count) => Math.max(0, count - 1))
       window.dispatchEvent(new Event('mwangaza-notifications-updated'))
     } catch (requestError) {
       setError(requestError.userMessage || 'Could not update this notification.')
@@ -49,6 +52,7 @@ export default function Notifications() {
     try {
       await markAllNotificationsRead()
       setNotifications((current) => current.map((item) => ({ ...item, is_read: true })))
+      setUnreadCount(0)
       window.dispatchEvent(new Event('mwangaza-notifications-updated'))
     } catch (requestError) {
       setError(requestError.userMessage || 'Could not update notifications.')
