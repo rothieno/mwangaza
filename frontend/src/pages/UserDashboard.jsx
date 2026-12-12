@@ -119,7 +119,11 @@ export default function UserDashboard() {
                 <tbody>
                   {data.applications.map((application) => (
                     <tr key={application.id}>
-                      <td>Opportunity #{application.opportunity}</td>
+                      <td>
+                        <Link to={`/opportunities/${application.opportunity}`}>
+                          {application.opportunity_title || `Opportunity #${application.opportunity}`}
+                        </Link>
+                      </td>
                       <td><span className={`status status--${application.status}`}>{titleCase(application.status)}</span></td>
                       <td>{formatDate(application.applied_at)}</td>
                     </tr>
@@ -224,7 +228,7 @@ export default function UserDashboard() {
               {data.saved.map((item) => (
                 <div className="saved-item" key={item.id}>
                   <Link to={`/opportunities/${item.opportunity}`}>
-                    <span><Bookmark size={18} /> Opportunity #{item.opportunity}</span>
+                    <span><Bookmark size={18} /> {item.opportunity_title || `Opportunity #${item.opportunity}`}</span>
                     <span>{formatDate(item.saved_at)}</span>
                   </Link>
                   <button
