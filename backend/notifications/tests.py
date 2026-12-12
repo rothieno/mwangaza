@@ -75,4 +75,5 @@ class NotificationApiTests(TestCase):
                 is_read=False,
             ).exists()
         )
-        self.assertFalse(second.is_read is False)
+        second.refresh_from_db()
+        self.assertTrue(second.is_read)
