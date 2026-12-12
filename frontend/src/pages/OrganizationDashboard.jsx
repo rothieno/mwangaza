@@ -154,9 +154,9 @@ export default function OrganizationDashboard() {
     <div className="dashboard-page">
       <div className="dashboard-heading">
         <div>
-          <span className="eyebrow eyebrow--green">Organization workspace</span>
+          <span className="eyebrow eyebrow--green">Publisher workspace</span>
           <h1>Publish and manage opportunities</h1>
-          <p>Use your active organization membership to publish and review applications.</p>
+          <p>Submit opportunities for administrator approval and manage applications from your publisher account.</p>
         </div>
       </div>
 
