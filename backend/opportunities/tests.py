@@ -114,6 +114,57 @@ class OpportunityAuthenticationTests(TestCase):
         )
         self.assertIn(response.status_code, (403, 400))
 
+
+    def test_publisher_cannot_approve_own_opportunity_through_serializer(self):
+        IndividualPublisherProfile.objects.create(
+            user=self.user,
+            verification_status="approved",
+        )
+        opportunity = Opportunity.objects.create(
+            title="Awaiting approval",
+            description="Still needs administrator review",
+            category="employment",
+            publisher_user=self.user,
+            status="pending",
+        )
+
+        response = self.client.patch(
+            f"/api/opportunities/{opportunity.pk}/",
+            {
+                "status": "approved",
+                "moderation_feedback": "Self-approved",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        opportunity.refresh_from_db()
+        self.assertEqual(opportunity.status, "pending")
+        self.assertEqual(opportunity.moderation_feedback, "")
+
+    def test_unrelated_user_cannot_edit_another_publishers_opportunity(self):
+        owner = get_user_model().objects.create_user(
+            email="other-publisher@example.com",
+            password="test-password",
+        )
+        opportunity = Opportunity.objects.create(
+            title="Another publisher's listing",
+            description="Private pending listing",
+            category="employment",
+            publisher_user=owner,
+            status="pending",
+        )
+
+        response = self.client.patch(
+            f"/api/opportunities/{opportunity.pk}/",
+            {"title": "Unauthorized change"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 404)
+        opportunity.refresh_from_db()
+        self.assertEqual(opportunity.title, "Another publisher's listing")
+
     def test_pending_opportunity_is_not_public_and_administrator_can_approve(self):
         IndividualPublisherProfile.objects.create(
             user=self.user,
