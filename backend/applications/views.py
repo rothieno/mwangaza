@@ -1,4 +1,3 @@
-
 from django.db.models import Q
 
 from rest_framework import generics
@@ -7,6 +6,7 @@ from rest_framework.permissions import BasePermission, IsAuthenticated
 from .models import Application, SavedOpportunity
 from .serializers import (
     ApplicationSerializer,
+    PublisherApplicationSerializer,
     SavedOpportunitySerializer,
     ApplicationStatusSerializer,
 )
@@ -48,16 +48,20 @@ class ApplicationListCreateView(generics.ListCreateAPIView):
 
 
 class PublisherApplicationsView(generics.ListAPIView):
-    serializer_class = ApplicationSerializer
+    serializer_class = PublisherApplicationSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
 
         if user.is_staff:
-            return Application.objects.all()
+            return Application.objects.select_related(
+                'applicant', 'opportunity'
+            ).all()
 
-        return Application.objects.filter(
+        return Application.objects.select_related(
+            'applicant', 'opportunity'
+        ).filter(
             Q(opportunity__publisher_user=user) |
             Q(
                 opportunity__organization__memberships__user=user,
@@ -115,5 +119,3 @@ class SavedOpportunityDeleteView(generics.DestroyAPIView):
         return SavedOpportunity.objects.filter(
             user=self.request.user
         )
-
-
