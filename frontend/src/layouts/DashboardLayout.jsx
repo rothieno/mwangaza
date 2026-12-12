@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import Logo from '../components/Logo'
 import useAuth from '../context/useAuth'
-import { getNotifications } from '../services/notificationService'
+import { getUnreadNotificationCount } from '../services/notificationService'
 
 export default function DashboardLayout() {
   const [open, setOpen] = useState(false)
@@ -12,10 +12,8 @@ export default function DashboardLayout() {
 
   const refreshUnreadCount = useCallback(async () => {
     try {
-      const response = await getNotifications()
-      const data = response.data
-      const items = Array.isArray(data) ? data : data.results || []
-      setUnreadCount(items.filter((item) => !item.is_read).length)
+      const response = await getUnreadNotificationCount()
+      setUnreadCount(response.data.unread_count || 0)
     } catch {
       setUnreadCount(0)
     }
