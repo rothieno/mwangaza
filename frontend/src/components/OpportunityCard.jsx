@@ -1,17 +1,15 @@
 import { ArrowUpRight, Building2, CalendarDays, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatDate, titleCase } from '../utils/format'
-import { defaultOpportunityImage, getOpportunityImage } from '../utils/opportunityImages'
+import { defaultOpportunityImage, getOpportunityImage, getOpportunityPublisher, getOpportunityTitle } from '../utils/opportunityImages'
 
 export default function OpportunityCard({ opportunity }) {
-  const publisher =
-    opportunity.organization_name ||
-    opportunity.publisher_name ||
-    'Mwangaza publisher'
+  const publisher = getOpportunityPublisher(opportunity)
+  const title = getOpportunityTitle(opportunity)
 
   return (
     <article className="opportunity-card">
-      <Link className="opportunity-card__image-link" to={`/opportunities/${opportunity.id}`} aria-label={`View ${opportunity.title}`}>
+      <Link className="opportunity-card__image-link" to={`/opportunities/${opportunity.id}`} aria-label={`View ${title}`}>
         <img
           className="opportunity-card__image"
           src={getOpportunityImage(opportunity)}
@@ -30,7 +28,7 @@ export default function OpportunityCard({ opportunity }) {
             {titleCase(opportunity.opportunity_type)}
           </span>
         </div>
-        <h3>{opportunity.title}</h3>
+        <h3>{title}</h3>
         <p className="opportunity-card__publisher">
           <Building2 size={16} /> {publisher}
         </p>
