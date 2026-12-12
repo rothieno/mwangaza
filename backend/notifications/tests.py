@@ -37,6 +37,12 @@ class NotificationApiTests(TestCase):
         results = response.data.get("results", response.data)
         self.assertEqual([item["id"] for item in results], [self.notification.pk])
 
+    def test_unread_count_only_includes_current_users_unread_notifications(self):
+        response = self.client.get("/api/notifications/unread-count/")
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["unread_count"], 1)
+
     def test_user_can_mark_one_notification_as_read(self):
         response = self.client.patch(
             f"/api/notifications/{self.notification.pk}/read/",
