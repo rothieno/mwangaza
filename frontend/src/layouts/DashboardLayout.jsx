@@ -25,9 +25,14 @@ export default function DashboardLayout() {
             <Briefcase size={19} /> Opportunities
           </NavLink>
           {(user?.role === 'organization' || user?.role === 'individual') && (
-            <NavLink to="/dashboard/publisher" onClick={() => setOpen(false)}>
-              <WalletCards size={19} /> Publisher onboarding
-            </NavLink>
+            <>
+              <NavLink to="/dashboard/organization" onClick={() => setOpen(false)}>
+                <Briefcase size={19} /> Publisher workspace
+              </NavLink>
+              <NavLink to="/dashboard/publisher" onClick={() => setOpen(false)}>
+                <WalletCards size={19} /> Publisher verification
+              </NavLink>
+            </>
           )}
           <NavLink to="/payments" onClick={() => setOpen(false)}>
             <WalletCards size={19} /> Payments
