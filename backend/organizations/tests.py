@@ -5,6 +5,7 @@ from django.test import TestCase
 from .models import (
     IndividualPublisherProfile,
     Organization,
+    OrganizationMembership,
 )
 
 
@@ -57,6 +58,79 @@ class PublisherVerificationTests(TestCase):
         profile.refresh_from_db()
         self.assertEqual(profile.verification_status, "pending")
         self.assertEqual(profile.verification_feedback, "")
+
+
+    def test_new_organization_member_remains_pending_even_if_active_is_submitted(self):
+        organization = Organization.objects.create(
+            name="Owner Organization",
+            organization_type="ngo",
+            email="owner-org@example.com",
+        )
+        OrganizationMembership.objects.create(
+            organization=organization,
+            user=self.user,
+            role="owner",
+            status="active",
+        )
+        member = get_user_model().objects.create_user(
+            email="new-member@example.com",
+            password="test-password",
+        )
+
+        response = self.client.post(
+            "/api/organizations/memberships/",
+            {
+                "organization": organization.pk,
+                "user": member.pk,
+                "role": "publisher",
+                "status": "active",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        membership = OrganizationMembership.objects.get(
+            organization=organization,
+            user=member,
+        )
+        self.assertEqual(membership.status, "pending")
+        self.assertEqual(membership.role, "publisher")
+
+    def test_owner_role_cannot_be_assigned_through_member_creation(self):
+        organization = Organization.objects.create(
+            name="Owner Organization",
+            organization_type="ngo",
+            email="owner-org@example.com",
+        )
+        OrganizationMembership.objects.create(
+            organization=organization,
+            user=self.user,
+            role="owner",
+            status="active",
+        )
+        member = get_user_model().objects.create_user(
+            email="attempted-owner@example.com",
+            password="test-password",
+        )
+
+        response = self.client.post(
+            "/api/organizations/memberships/",
+            {
+                "organization": organization.pk,
+                "user": member.pk,
+                "role": "owner",
+                "status": "active",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(
+            OrganizationMembership.objects.filter(
+                organization=organization,
+                user=member,
+            ).exists()
+        )
 
 
     def test_youth_cannot_access_individual_publisher_profile_or_change_role(self):
