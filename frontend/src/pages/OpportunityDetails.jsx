@@ -9,6 +9,7 @@ import {
 } from '../services/applicationService'
 import { getOpportunity } from '../services/opportunityService'
 import { formatDate, titleCase } from '../utils/format'
+import { defaultOpportunityImage, getOpportunityImage } from '../utils/opportunityImages'
 
 export default function OpportunityDetails() {
   const { id } = useParams()
@@ -63,6 +64,15 @@ export default function OpportunityDetails() {
     <section className="details-page">
       <div className="container details-page__grid">
         <article>
+          <img
+            className="details-page__image"
+            src={getOpportunityImage(opportunity)}
+            alt={`African professionals representing ${titleCase(opportunity.category)} opportunities`}
+            onError={(event) => {
+              event.currentTarget.onerror = null
+              event.currentTarget.src = defaultOpportunityImage
+            }}
+          />
           <span className="tag">{titleCase(opportunity.category)}</span>
           <h1>{opportunity.title}</h1>
           <p className="details-page__publisher">
