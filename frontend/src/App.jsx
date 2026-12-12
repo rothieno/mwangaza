@@ -14,6 +14,7 @@ import NotFound from './pages/NotFound'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminVerification from './pages/AdminVerification'
 import PublisherOnboarding from './pages/PublisherOnboarding'
+import Notifications from './pages/Notifications'
 import AdminRoute from './components/AdminRoute'
 
 function App() {
@@ -33,6 +34,7 @@ function App() {
         </Route>
         <Route path="dashboard" element={<DashboardLayout />}>
           <Route index element={<UserDashboard />} />
+          <Route path="notifications" element={<Notifications />} />
           <Route path="organization" element={<OrganizationDashboard />} />
           <Route element={<AdminRoute />}>
             <Route path="admin" element={<AdminVerification />} />
