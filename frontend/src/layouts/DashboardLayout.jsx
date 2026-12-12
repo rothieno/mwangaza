@@ -1,12 +1,31 @@
-import { Briefcase, LayoutDashboard, LogOut, Menu, ShieldCheck, WalletCards, X } from 'lucide-react'
-import { useState } from 'react'
+import { Bell, Briefcase, LayoutDashboard, LogOut, Menu, ShieldCheck, WalletCards, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import Logo from '../components/Logo'
 import useAuth from '../context/useAuth'
+import { getNotifications } from '../services/notificationService'
 
 export default function DashboardLayout() {
   const [open, setOpen] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
   const { logout, user } = useAuth()
+
+  const refreshUnreadCount = useCallback(async () => {
+    try {
+      const response = await getNotifications()
+      const data = response.data
+      const items = Array.isArray(data) ? data : data.results || []
+      setUnreadCount(items.filter((item) => !item.is_read).length)
+    } catch {
+      setUnreadCount(0)
+    }
+  }, [])
+
+  useEffect(() => {
+    refreshUnreadCount()
+    window.addEventListener('mwangaza-notifications-updated', refreshUnreadCount)
+    return () => window.removeEventListener('mwangaza-notifications-updated', refreshUnreadCount)
+  }, [refreshUnreadCount])
 
   return (
     <div className="dashboard-shell">
@@ -23,6 +42,10 @@ export default function DashboardLayout() {
           </NavLink>
           <NavLink to="/opportunities" onClick={() => setOpen(false)}>
             <Briefcase size={19} /> Opportunities
+          </NavLink>
+          <NavLink to="/dashboard/notifications" onClick={() => setOpen(false)}>
+            <Bell size={19} /> Notifications
+            {unreadCount > 0 && <span className="sidebar-notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </NavLink>
           {(user?.role === 'organization' || user?.role === 'individual') && (
             <>
