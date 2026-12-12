@@ -50,6 +50,32 @@ class PaymentAuthenticationTests(TestCase):
         self.assertEqual(payment.user, self.user)
         initiate_stk_push.assert_called_once_with(payment)
 
+    @patch("payments.views.initiate_stk_push", return_value={"ResponseCode": "0"})
+    def test_client_cannot_set_payment_status_or_callback_fields(self, initiate_stk_push):
+        response = self.client.post(
+            "/api/payments/initiate/",
+            {
+                "organization": self.organization.pk,
+                "purpose": "Platform support",
+                "amount": "100",
+                "phone_number": "0712345678",
+                "status": "completed",
+                "mpesa_receipt_number": "FAKE123",
+                "result_code": "0",
+                "callback_data": {"forged": True},
+                "user": 999999,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        payment = Payment.objects.get(pk=response.data["payment"]["id"])
+        self.assertEqual(payment.user, self.user)
+        self.assertEqual(payment.status, "pending")
+        self.assertIsNone(payment.mpesa_receipt_number)
+        self.assertIsNone(payment.result_code)
+        self.assertIsNone(payment.callback_data)
+
     def test_mpesa_callback_remains_public(self):
         response = self.client.post(
             "/api/payments/callback/",
