@@ -1,0 +1,21 @@
+# Python virtual environments
+venv/
+backend/venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Frontend dependencies
+frontend/node_modules/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Django generated files
+*.sqlite3
