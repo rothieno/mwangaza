@@ -1,4 +1,3 @@
-
 from rest_framework import serializers
 from .models import Payment
 
@@ -26,13 +25,8 @@ class PaymentSerializer(serializers.ModelSerializer):
             'updated_at',
         ]
 
-    def validate_purpose(self, value):
-        if not value or not value.strip():
-            raise serializers.ValidationError(
-                "A payment purpose is required."
-            )
-        return value.strip()
-
+        # These values are controlled by the authenticated request or by
+        # Safaricom's server-to-server callback, never by frontend input.
         read_only_fields = [
             'id',
             'user',
@@ -46,6 +40,13 @@ class PaymentSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         ]
+
+    def validate_purpose(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError(
+                "A payment purpose is required."
+            )
+        return value.strip()
 
     def validate_amount(self, value):
 
@@ -89,4 +90,3 @@ class PaymentSerializer(serializers.ModelSerializer):
             )
 
         return phone
-
