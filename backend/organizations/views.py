@@ -146,7 +146,9 @@ class OrganizationMembershipListCreateView(generics.ListCreateAPIView):
         ).exists()
         if not is_owner:
             raise PermissionDenied('Only organization owners can add members.')
-        serializer.save()
+        # New members must be explicitly activated by the organization owner
+        # after their membership request has been reviewed.
+        serializer.save(status='pending')
 
 
 class OrganizationVerificationView(APIView):
