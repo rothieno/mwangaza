@@ -13,8 +13,9 @@ class MpesaC2bCredential:
     consumer_secret = settings.MPESA_CONSUMER_SECRET
 
     api_url = (
-        "https://sandbox.safaricom.co.ke/"
-        "oauth/v1/generate?grant_type=client_credentials"
+        "https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials"
+        if settings.MPESA_ENVIRONMENT == "sandbox"
+        else "https://api.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials"
     )
 
 
@@ -95,9 +96,13 @@ class MpesaSTKPush:
             'TransactionDesc': 'Mwangaza Organization Payment',
         }
 
+        base_url = (
+            'https://sandbox.safaricom.co.ke'
+            if settings.MPESA_ENVIRONMENT == 'sandbox'
+            else 'https://api.safaricom.co.ke'
+        )
         response = requests.post(
-            'https://sandbox.safaricom.co.ke/'
-            'mpesa/stkpush/v1/processrequest',
+            f'{base_url}/mpesa/stkpush/v1/processrequest',
             json=payload,
             headers=headers,
             timeout=30

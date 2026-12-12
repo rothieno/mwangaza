@@ -12,6 +12,7 @@ const initialForm = {
   email: '',
   password: '',
   confirm_password: '',
+  role: 'youth',
 }
 
 export default function Register() {
@@ -37,6 +38,7 @@ export default function Register() {
         last_name: form.last_name,
         email: form.email,
         password: form.password,
+        role: form.role,
       })
       await authenticate({ email: form.email, password: form.password })
       navigate('/dashboard')
@@ -81,6 +83,14 @@ export default function Register() {
             Email address
             <input type="email" required {...field('email')} />
             {errors.email && <small>{errors.email}</small>}
+          </label>
+          <label>
+            Account type
+            <select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
+              <option value="youth">Youth</option>
+              <option value="organization">Organization publisher</option>
+              <option value="individual">Individual publisher</option>
+            </select>
           </label>
           <label>
             Password

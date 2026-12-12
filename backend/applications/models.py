@@ -28,6 +28,12 @@ class Application(models.Model):
     )
 
     cover_letter = models.TextField(blank=True)
+    cv = models.FileField(upload_to='application_cvs/', blank=True, null=True)
+    supporting_document = models.FileField(
+        upload_to='application_documents/',
+        blank=True,
+        null=True,
+    )
 
     status = models.CharField(
         max_length=20,

@@ -90,7 +90,7 @@ export default function OpportunityDetails() {
         </article>
         <aside className="details-sidebar">
           <h3>Interested in this opportunity?</h3>
-          <p>Submit your application or save it for later from this demo workspace.</p>
+          <p>Submit your application or save this opportunity for later.</p>
           <button
             className="button button--primary button--full"
             type="button"

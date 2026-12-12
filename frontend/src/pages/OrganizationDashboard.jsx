@@ -1,4 +1,4 @@
-import { AlertTriangle, Briefcase, Plus, Users } from 'lucide-react'
+import { Briefcase, Plus, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import ErrorState from '../components/ErrorState'
 import Loading from '../components/Loading'
@@ -10,8 +10,10 @@ import {
   createOpportunity,
   getMyOpportunities,
   updateOpportunity,
+  closeOpportunity,
 } from '../services/opportunityService'
 import { formatDate, titleCase } from '../utils/format'
+import { getAuthorizedOrganizations } from '../services/organizationService'
 
 const initialForm = {
   title: '',
@@ -35,15 +37,18 @@ export default function OrganizationDashboard() {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [editingId, setEditingId] = useState(null)
+  const [organizations, setOrganizations] = useState([])
 
   const load = async () => {
     try {
-      const [myOpportunities, publisherApplications] = await Promise.all([
+      const [myOpportunities, publisherApplications, organizationResponse] = await Promise.all([
         getMyOpportunities(),
         getPublisherApplications(),
+        getAuthorizedOrganizations(),
       ])
       setOpportunities(myOpportunities.data.results || myOpportunities.data)
       setApplications(publisherApplications.data.results || publisherApplications.data)
+      setOrganizations(organizationResponse.data.results || organizationResponse.data)
     } catch (requestError) {
       setError(requestError.userMessage)
     } finally {
@@ -129,6 +134,17 @@ export default function OrganizationDashboard() {
     } finally {
       setSubmitting(false)
     }
+
+  }
+
+  const closeListing = async (id) => {
+    try {
+      await closeOpportunity(id)
+      setMessage('Opportunity closed.')
+      await load()
+    } catch (requestError) {
+      setMessage(requestError.response?.data?.detail || requestError.userMessage)
+    }
   }
 
   if (loading) return <div className="dashboard-page"><Loading label="Loading organization workspace..." /></div>
@@ -140,18 +156,7 @@ export default function OrganizationDashboard() {
         <div>
           <span className="eyebrow eyebrow--green">Organization workspace</span>
           <h1>Publish and manage opportunities</h1>
-          <p>Use the demo user’s active organization membership to publish and review applications.</p>
-        </div>
-      </div>
-
-      <div className="api-note">
-        <AlertTriangle size={21} />
-        <div>
-          <strong>Organization API limitation</strong>
-          <p>
-            The backend has organization models but no organization list/profile endpoints. Enter an existing
-            organization ID for publishing; organization profile editing is not available in this frontend.
-          </p>
+          <p>Use your active organization membership to publish and review applications.</p>
         </div>
       </div>
 
@@ -167,9 +172,10 @@ export default function OrganizationDashboard() {
         </div>
         <form className="dashboard-form" onSubmit={editingId ? saveOpportunity : submit}>
           <label>Title<input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
-          <label>Organization ID<input required disabled={Boolean(editingId)} type="number" min="1" value={form.organization} onChange={(event) => setForm({ ...form, organization: event.target.value })} /></label>
+          <label>Organization<select disabled={Boolean(editingId)} value={form.organization} onChange={(event) => setForm({ ...form, organization: event.target.value })}><option value="">Individual publisher / none</option>{organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}</select></label>
           <label>Category<select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
             <option value="employment">Employment</option><option value="internship">Internship</option>
+            <option value="attachment">Attachment</option>
             <option value="scholarship">Scholarship</option><option value="training">Training</option>
             <option value="entrepreneurship">Entrepreneurship</option><option value="mentorship">Mentorship</option>
             <option value="volunteering">Volunteering</option>
@@ -212,7 +218,7 @@ export default function OrganizationDashboard() {
 
       <div className="dashboard-grid dashboard-grid--single">
         <section className="dashboard-panel">
-          <div className="panel-heading"><div><h2>My opportunities</h2><p>Opportunities linked to the demo user.</p></div></div>
+          <div className="panel-heading"><div><h2>My opportunities</h2><p>Opportunities linked to your authorized memberships.</p></div></div>
           {opportunities.length ? (
             <div className="table-wrap"><table><thead><tr><th>Title</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody>
               {opportunities.map((item) => (
@@ -228,6 +234,15 @@ export default function OrganizationDashboard() {
                     >
                       Edit
                     </button>
+                    {(item.status === 'approved' || item.status === 'pending') && (
+                      <button
+                        className="table-action"
+                        type="button"
+                        onClick={() => closeListing(item.id)}
+                      >
+                        Close
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

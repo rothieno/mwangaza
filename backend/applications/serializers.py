@@ -12,6 +12,8 @@ class ApplicationSerializer(serializers.ModelSerializer):
             'id',
             'opportunity',
             'cover_letter',
+            'cv',
+            'supporting_document',
             'status',
             'applied_at',
             'updated_at',

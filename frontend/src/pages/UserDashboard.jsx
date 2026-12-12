@@ -202,7 +202,7 @@ export default function UserDashboard() {
               <p>{data.profile.county || 'County not added'}</p>
               <p>{data.profile.education_level || 'Education level not added'}</p>
               <p>{data.profile.career_interests || 'Add your career interests to complete your profile.'}</p>
-              <span className="demo-label">{user?.email || 'Signed-in account'}</span>
+              <span className="profile-email">{user?.email || 'Signed-in account'}</span>
               <button
                 className="button button--outline button--full"
                 type="button"

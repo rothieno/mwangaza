@@ -9,8 +9,7 @@ from opportunities.models import Opportunity
 DEMO_EMAIL = "testuser@mwangaza.com"
 
 
-@override_settings(DEBUG=True, DEVELOPMENT_USER_EMAIL=DEMO_EMAIL)
-class ApplicationDevelopmentAuthenticationTests(TestCase):
+class ApplicationAuthenticationTests(TestCase):
     def setUp(self):
         user_model = get_user_model()
         self.user = user_model.objects.create_user(
@@ -29,6 +28,7 @@ class ApplicationDevelopmentAuthenticationTests(TestCase):
             status="approved",
         )
         self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
 
     def test_apply_and_save_use_demo_user_without_jwt(self):
         application_response = self.client.post(

@@ -12,6 +12,7 @@ class PaymentSerializer(serializers.ModelSerializer):
             'id',
             'user',
             'organization',
+            'purpose',
             'amount',
             'phone_number',
             'checkout_request_id',
@@ -24,6 +25,13 @@ class PaymentSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         ]
+
+    def validate_purpose(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError(
+                "A payment purpose is required."
+            )
+        return value.strip()
 
         read_only_fields = [
             'id',

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Opportunity
+from .models import Opportunity, OpportunityModerationDecision
 
 
 @admin.register(Opportunity)
@@ -28,3 +28,6 @@ class OpportunityAdmin(admin.ModelAdmin):
     )
 
     list_editable = ('status',)
+
+
+admin.site.register(OpportunityModerationDecision)

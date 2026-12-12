@@ -5,6 +5,7 @@ from .views import (
     PaymentListView,
     InitiatePaymentView,
     MpesaCallbackView,
+    PaymentDetailView,
 )
 
 urlpatterns = [
@@ -24,6 +25,11 @@ urlpatterns = [
         'callback/',
         MpesaCallbackView.as_view(),
         name='mpesa-callback'
+    ),
+    path(
+        '<int:pk>/',
+        PaymentDetailView.as_view(),
+        name='payment-detail'
     ),
 ]
 

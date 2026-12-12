@@ -40,6 +40,16 @@ class User(AbstractUser):
     username = None
 
     email = models.EmailField(unique=True)
+    role = models.CharField(
+        max_length=20,
+        choices=[
+            ('youth', 'Youth'),
+            ('organization', 'Organization'),
+            ('individual', 'Individual Publisher'),
+            ('admin', 'Administrator'),
+        ],
+        default='youth',
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["first_name", "last_name"]
@@ -58,34 +68,20 @@ class YouthProfile(models.Model):
     )
 
     county = models.CharField(max_length=100, blank=True)
+    profile_photo = models.ImageField(
+        upload_to='profile_photos/',
+        blank=True,
+        null=True,
+    )
     education_level = models.CharField(max_length=100, blank=True)
     institution = models.CharField(max_length=200, blank=True)
     biography = models.TextField(blank=True)
+    skills = models.TextField(blank=True)
+    experience = models.TextField(blank=True)
+    cv = models.FileField(upload_to='cvs/', blank=True, null=True)
     career_interests = models.TextField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return f"{self.user.email}'s Profile"
-
-    count = models.CharField(max_length=100, blank=True)
-
-    education_level = models.CharField(
-        max_length=100,
-        blank=True
-    )
-
-    institution = models.CharField(
-        max_length=200,
-        blank=True
-    )
-    biography = models.TextField(blank=True)
-
-    career_interests = models.TextField(blank=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):

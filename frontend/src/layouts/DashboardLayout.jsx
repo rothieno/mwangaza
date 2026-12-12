@@ -1,4 +1,4 @@
-import { Briefcase, LayoutDashboard, LogOut, Menu, WalletCards, X } from 'lucide-react'
+import { Briefcase, LayoutDashboard, LogOut, Menu, ShieldCheck, WalletCards, X } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import Logo from '../components/Logo'
@@ -6,7 +6,7 @@ import useAuth from '../context/useAuth'
 
 export default function DashboardLayout() {
   const [open, setOpen] = useState(false)
-  const { logout } = useAuth()
+  const { logout, user } = useAuth()
 
   return (
     <div className="dashboard-shell">
@@ -24,12 +24,19 @@ export default function DashboardLayout() {
           <NavLink to="/opportunities" onClick={() => setOpen(false)}>
             <Briefcase size={19} /> Opportunities
           </NavLink>
-          <NavLink to="/dashboard/organization" onClick={() => setOpen(false)}>
-            <WalletCards size={19} /> Organization
-          </NavLink>
+          {(user?.role === 'organization' || user?.role === 'individual') && (
+            <NavLink to="/dashboard/publisher" onClick={() => setOpen(false)}>
+              <WalletCards size={19} /> Publisher onboarding
+            </NavLink>
+          )}
           <NavLink to="/payments" onClick={() => setOpen(false)}>
             <WalletCards size={19} /> Payments
           </NavLink>
+          {user?.is_staff && (
+            <NavLink to="/dashboard/admin" onClick={() => setOpen(false)}>
+              <ShieldCheck size={19} /> Verification
+            </NavLink>
+          )}
         </nav>
         <button
           className="dashboard-sidebar__logout"
@@ -47,7 +54,7 @@ export default function DashboardLayout() {
           <button type="button" aria-label="Open menu" onClick={() => setOpen(true)}>
             <Menu />
           </button>
-          <span>Demo workspace</span>
+          <span>Account workspace</span>
         </div>
         <Outlet />
       </div>

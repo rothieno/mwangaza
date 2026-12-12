@@ -2,9 +2,7 @@
 from django.db.models import Q
 
 from rest_framework import generics
-from rest_framework.permissions import BasePermission
-
-from accounts.permissions.development import DevelopmentUserPermission
+from rest_framework.permissions import BasePermission, IsAuthenticated
 
 from .models import Application, SavedOpportunity
 from .serializers import (
@@ -38,7 +36,7 @@ class IsOpportunityPublisher(BasePermission):
 
 class ApplicationListCreateView(generics.ListCreateAPIView):
     serializer_class = ApplicationSerializer
-    permission_classes = [DevelopmentUserPermission]
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         return Application.objects.filter(
@@ -51,7 +49,7 @@ class ApplicationListCreateView(generics.ListCreateAPIView):
 
 class PublisherApplicationsView(generics.ListAPIView):
     serializer_class = ApplicationSerializer
-    permission_classes = [DevelopmentUserPermission]
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
@@ -74,7 +72,7 @@ class PublisherApplicationsView(generics.ListAPIView):
 class ApplicationStatusUpdateView(generics.UpdateAPIView):
     serializer_class = ApplicationStatusSerializer
     permission_classes = [
-        DevelopmentUserPermission,
+        IsAuthenticated,
         IsOpportunityPublisher
     ]
 
@@ -98,7 +96,7 @@ class ApplicationStatusUpdateView(generics.UpdateAPIView):
 
 class SavedOpportunityListCreateView(generics.ListCreateAPIView):
     serializer_class = SavedOpportunitySerializer
-    permission_classes = [DevelopmentUserPermission]
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         return SavedOpportunity.objects.filter(
@@ -111,7 +109,7 @@ class SavedOpportunityListCreateView(generics.ListCreateAPIView):
 
 class SavedOpportunityDeleteView(generics.DestroyAPIView):
     serializer_class = SavedOpportunitySerializer
-    permission_classes = [DevelopmentUserPermission]
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         return SavedOpportunity.objects.filter(

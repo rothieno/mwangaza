@@ -78,8 +78,8 @@ export default function Home() {
               </div>
             </div>
             <div className="hero-visual__card hero-visual__card--top">
-              <strong>47K+</strong>
-              <span>Opportunities explored</span>
+              <strong>Discover</strong>
+              <span>Verified pathways</span>
             </div>
             <div className="hero-visual__card hero-visual__card--bottom">
               <HeartHandshake />
@@ -199,20 +199,6 @@ export default function Home() {
       </section>
 
       <section className="section section--ivory">
-        <div className="container testimonial-grid">
-          <div className="section-heading">
-            <span className="eyebrow eyebrow--green">Community voices</span>
-            <h2>Designed around real ambition</h2>
-          </div>
-          <blockquote>
-            “Mwangaza makes opportunity discovery feel possible, personal and connected to a bigger future.”
-            <footer>— Young person, Nairobi</footer>
-          </blockquote>
-          <blockquote>
-            “A trusted platform can help organizations reach talent they might otherwise never meet.”
-            <footer>— Community partner, Kisumu</footer>
-          </blockquote>
-        </div>
       </section>
 
       <section className="cta-section">
