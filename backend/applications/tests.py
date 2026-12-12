@@ -97,22 +97,38 @@ class ApplicationAuthenticationTests(TestCase):
             self.opportunity.title,
         )
 
-    def test_publisher_status_update_still_checks_publisher_identity(self):
+    def test_publisher_cannot_review_own_application(self):
         application = Application.objects.create(
             applicant=self.user,
             opportunity=self.opportunity,
         )
 
-        response = self.client.patch(
+        self.opportunity.publisher_user = self.user
+        self.opportunity.save(update_fields=["publisher_user"])
+
+        list_response = self.client.get("/api/applications/publisher/")
+        self.assertEqual(list_response.status_code, 200, list_response.data)
+        listed = list_response.data.get("results", list_response.data)
+        self.assertEqual(listed, [])
+
+        status_response = self.client.patch(
             f"/api/applications/{application.pk}/status/",
             {"status": "shortlisted"},
             format="json",
         )
+        self.assertEqual(status_response.status_code, 404, status_response.data)
 
-        self.assertEqual(response.status_code, 404, response.data)
+        application.refresh_from_db()
+        self.assertEqual(application.status, "submitted")
 
+    def test_publisher_can_review_another_applicants_application(self):
         self.opportunity.publisher_user = self.user
         self.opportunity.save(update_fields=["publisher_user"])
+        application = Application.objects.create(
+            applicant=self.publisher,
+            opportunity=self.opportunity,
+        )
+
         response = self.client.patch(
             f"/api/applications/{application.pk}/status/",
             {"status": "shortlisted"},
