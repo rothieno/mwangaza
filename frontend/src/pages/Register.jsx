@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Logo from '../components/Logo'
 import { getApiErrors } from '../services/api'
 import { register } from '../services/accountService'
@@ -17,8 +17,14 @@ const initialForm = {
 
 export default function Register() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { authenticate } = useAuth()
-  const [form, setForm] = useState(initialForm)
+  const [form, setForm] = useState(() => ({
+    ...initialForm,
+    role: ['youth', 'organization', 'individual'].includes(searchParams.get('role'))
+      ? searchParams.get('role')
+      : 'youth',
+  }))
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -61,7 +67,7 @@ export default function Register() {
         <div>
           <span className="eyebrow">Join Mwangaza</span>
           <h1>Build a future full of possibility.</h1>
-          <p>Create an account to apply, save opportunities and track your progress.</p>
+          <p>Create an account to apply, save opportunities and track your progress. Publishers can register as individuals or organizations.</p>
         </div>
       </div>
       <div className="auth-page__form-wrap">
