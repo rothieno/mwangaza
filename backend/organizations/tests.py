@@ -37,6 +37,8 @@ class PublisherVerificationTests(TestCase):
         self.assertEqual(organization.verification_status, "pending")
 
     def test_individual_publisher_resubmits_after_rejection(self):
+        self.user.role = "individual"
+        self.user.save(update_fields=["role"])
         profile = IndividualPublisherProfile.objects.create(
             user=self.user,
             full_name="Test Publisher",
@@ -55,6 +57,17 @@ class PublisherVerificationTests(TestCase):
         profile.refresh_from_db()
         self.assertEqual(profile.verification_status, "pending")
         self.assertEqual(profile.verification_feedback, "")
+
+
+    def test_youth_cannot_access_individual_publisher_profile_or_change_role(self):
+        response = self.client.get("/api/organizations/publisher/profile/")
+
+        self.assertEqual(response.status_code, 403)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.role, "youth")
+        self.assertFalse(
+            IndividualPublisherProfile.objects.filter(user=self.user).exists()
+        )
 
     def test_only_administrator_can_verify_publisher(self):
         organization = Organization.objects.create(
