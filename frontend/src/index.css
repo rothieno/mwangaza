@@ -374,3 +374,66 @@ td select { border: 1px solid var(--line); border-radius: 6px; padding: 7px; bac
 }
 
 .details-page__image { display: block; width: 100%; max-height: 360px; object-fit: cover; border-radius: 16px; margin-bottom: 26px; }
+
+
+/* Notifications */
+.dashboard-sidebar nav a { position: relative; }
+.sidebar-notification-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--deep-green);
+  font-size: .7rem;
+  font-weight: 800;
+}
+.notifications-page .dashboard-heading { align-items: center; }
+.notification-list { display: grid; }
+.notification-item {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 15px;
+  padding: 20px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.notification-item:last-child { border-bottom: 0; }
+.notification-item--unread { background: #f7faf7; }
+.notification-item__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--forest);
+}
+.notification-item__title { display: flex; align-items: center; gap: 10px; }
+.notification-item__title h3 { margin: 0; font-size: 1rem; }
+.notification-item__content > p { margin: 8px 0; color: #59635d; font-size: .9rem; }
+.notification-item__content time { color: var(--muted); font-size: .75rem; }
+.notification-unread-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.notification-item__actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; }
+.notification-item__actions a,
+.notification-item__actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--forest);
+  font-size: .8rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .notifications-page .dashboard-heading .button { width: 100%; }
+  .notification-item { grid-template-columns: 34px minmax(0, 1fr); gap: 10px; }
+  .notification-item__icon { width: 34px; height: 34px; }
+}
