@@ -48,6 +48,7 @@ export default function OrganizationDashboard() {
   const [memberships, setMemberships] = useState([])
   const [memberEmail, setMemberEmail] = useState('')
   const [memberRole, setMemberRole] = useState('publisher')
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState('')
   const [memberBusy, setMemberBusy] = useState(false)
   const [memberMessage, setMemberMessage] = useState('')
 
@@ -61,7 +62,9 @@ export default function OrganizationDashboard() {
       ])
       setOpportunities(myOpportunities.data.results || myOpportunities.data)
       setApplications(publisherApplications.data.results || publisherApplications.data)
-      setOrganizations(organizationResponse.data.results || organizationResponse.data)
+      const authorizedOrganizations = organizationResponse.data.results || organizationResponse.data
+      setOrganizations(authorizedOrganizations)
+      setSelectedOrganizationId((current) => current || String(authorizedOrganizations[0]?.id || ''))
       setMemberships(membershipResponse.data.results || membershipResponse.data)
     } catch (requestError) {
       setError(requestError.userMessage)
@@ -97,7 +100,7 @@ export default function OrganizationDashboard() {
 
   const inviteMember = async (event) => {
     event.preventDefault()
-    if (!organizations.length) {
+    if (!organizations.length || !selectedOrganizationId) {
       setMemberMessage('You need an active organization membership before inviting publishers.')
       return
     }
@@ -105,7 +108,7 @@ export default function OrganizationDashboard() {
     setMemberMessage('')
     try {
       await inviteOrganizationMember({
-        organization: organizations[0].id,
+        organization: Number(selectedOrganizationId),
         user_email: memberEmail.trim(),
         role: memberRole,
       })
@@ -290,6 +293,11 @@ export default function OrganizationDashboard() {
             <Users />
           </div>
           <form className="dashboard-form" onSubmit={inviteMember}>
+            {organizations.length > 1 && <label>Organization
+              <select value={selectedOrganizationId} onChange={(event) => setSelectedOrganizationId(event.target.value)}>
+                {organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
+              </select>
+            </label>}
             <label className="form-span">Member email
               <input type="email" required value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} placeholder="person@example.com" />
             </label>
