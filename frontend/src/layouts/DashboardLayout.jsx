@@ -58,7 +58,7 @@ export default function DashboardLayout() {
             <Bell size={19} /> Notifications
             {unreadCount > 0 && <span className="sidebar-notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </NavLink>
-          {(user?.role === 'organization' || user?.role === 'individual' || hasOrganizationAccess) && (
+          {(!user?.is_staff && (user?.role === 'organization' || user?.role === 'individual' || hasOrganizationAccess)) && (
             <>
               <NavLink to="/dashboard/organization" onClick={() => setOpen(false)}>
                 <Briefcase size={19} /> Publisher workspace
