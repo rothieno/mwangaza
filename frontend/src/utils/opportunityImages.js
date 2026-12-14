@@ -1,8 +1,8 @@
 const categoryImages = {
   employment: 'https://images.pexels.com/photos/5273651/pexels-photo-5273651.jpeg?auto=compress&cs=tinysrgb&w=1000',
   internship: 'https://images.pexels.com/photos/4560164/pexels-photo-4560164.jpeg?auto=compress&cs=tinysrgb&w=1000',
-  attachment: 'https://images.pexels.com/photos/4069288/pexels-photo-4069288.jpeg?auto=compress&cs=tinysrgb&w=1000',
-  scholarship: 'https://images.pexels.com/photos/4069289/pexels-photo-4069289.jpeg?auto=compress&cs=tinysrgb&w=1000',
+  attachment: 'https://images.pexels.com/photos/5792976/pexels-photo-5792976.jpeg?auto=compress&cs=tinysrgb&w=1000',
+  scholarship: 'https://images.pexels.com/photos/5792876/pexels-photo-5792876.jpeg?auto=compress&cs=tinysrgb&w=1000',
   training: 'https://images.pexels.com/photos/5940708/pexels-photo-5940708.jpeg?auto=compress&cs=tinysrgb&w=1000',
   entrepreneurship: 'https://images.pexels.com/photos/5965553/pexels-photo-5965553.jpeg?auto=compress&cs=tinysrgb&w=1000',
   mentorship: 'https://images.pexels.com/photos/5965557/pexels-photo-5965557.jpeg?auto=compress&cs=tinysrgb&w=1000',
