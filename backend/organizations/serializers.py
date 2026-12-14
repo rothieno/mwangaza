@@ -118,17 +118,24 @@ class OrganizationMembershipSerializer(serializers.ModelSerializer):
             )
         if email:
             try:
-                attrs['user'] = User.objects.get(email__iexact=email.strip())
+                user = User.objects.get(email__iexact=email.strip())
             except User.DoesNotExist:
                 raise serializers.ValidationError({
                     'user_email': 'No Mwangaza account exists with this email. Ask the person to register first.'
                 })
-        if not attrs.get('user'):
+            attrs['user'] = user
+
+        target_user = user or (self.instance.user if self.instance else None)
+        organization = attrs.get('organization') or (
+            self.instance.organization if self.instance else None
+        )
+        if target_user is None and self.instance is None:
             raise serializers.ValidationError({
                 'user_email': 'Enter the email address of an existing Mwangaza account.'
             })
+
         request = self.context.get('request')
-        if request and attrs['user'].pk == request.user.pk:
+        if request and target_user and target_user.pk == request.user.pk:
             raise serializers.ValidationError({
                 'user_email': 'You are already an organization member.'
             })
@@ -136,12 +143,15 @@ class OrganizationMembershipSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({
                 'role': 'Owner privileges cannot be assigned through member invitations.'
             })
-        organization = attrs.get('organization')
-        if organization and OrganizationMembership.objects.filter(
-            organization=organization,
-            user=attrs['user'],
-        ).exists():
-            raise serializers.ValidationError({
-                'user_email': 'This account already has a membership in the organization.'
-            })
+        if organization and target_user:
+            duplicates = OrganizationMembership.objects.filter(
+                organization=organization,
+                user=target_user,
+            )
+            if self.instance:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                raise serializers.ValidationError({
+                    'user_email': 'This account already has a membership in the organization.'
+                })
         return attrs
