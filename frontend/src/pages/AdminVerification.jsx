@@ -10,31 +10,25 @@ import {
   getOpportunityModeration,
   getOrganizationVerifications,
 } from '../services/adminService'
-import {
-  getAdminPayments,
-  reviewPayment,
-} from '../services/paymentService'
-import { formatCurrency, formatDate, titleCase } from '../utils/format'
-import { getPublisherApplications } from '../services/applicationService'
+import { formatDate, titleCase } from '../utils/format'
+import { getAdminEligibilityApplications, saveAdminEligibilityReview } from '../services/applicationService'
 
 export default function AdminVerification() {
   const [organizations, setOrganizations] = useState([])
   const [individuals, setIndividuals] = useState([])
   const [opportunities, setOpportunities] = useState([])
-  const [payments, setPayments] = useState([])
   const [applicationReviews, setApplicationReviews] = useState([])
   const [applicationReviewError, setApplicationReviewError] = useState('')
   const [status, setStatus] = useState('pending')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [paymentError, setPaymentError] = useState('')
   const [message, setMessage] = useState('')
-  const [reviewingId, setReviewingId] = useState(null)
+  const [eligibilityDrafts, setEligibilityDrafts] = useState({})
+  const [eligibilitySavingId, setEligibilitySavingId] = useState(null)
 
   const load = async () => {
     setLoading(true)
     setError('')
-    setPaymentError('')
 
     try {
       const [
@@ -55,19 +49,19 @@ export default function AdminVerification() {
     }
 
     try {
-      const [paymentResponse, applicationResponse] = await Promise.all([
-        getAdminPayments(),
-        getPublisherApplications(),
-      ])
-      setPayments(paymentResponse.data.results || paymentResponse.data)
-      setApplicationReviews(applicationResponse.data.results || applicationResponse.data)
+      const applicationResponse = await getAdminEligibilityApplications()
+      const rows = applicationResponse.data.results || applicationResponse.data
+      setApplicationReviews(rows)
+      setEligibilityDrafts((current) => {
+        const next = { ...current }
+        rows.forEach((item) => {
+          if (!next[item.id]) next[item.id] = { ...(item.eligibility_report || {}), notes: item.eligibility_report_notes || '' }
+        })
+        return next
+      })
       setApplicationReviewError('')
     } catch (requestError) {
-      setPaymentError(
-        requestError.response?.data?.detail ||
-        requestError.userMessage ||
-        'Unable to load payment transactions.'
-      )
+      setApplicationReviewError(requestError.response?.data?.detail || requestError.userMessage || 'Unable to load application eligibility records.')
     } finally {
       setLoading(false)
     }
@@ -114,43 +108,6 @@ export default function AdminVerification() {
     }
   }
 
-  const reviewTransaction = async (payment, decision) => {
-    const notes = window.prompt(
-      `Add review notes for payment #${payment.id}:`,
-      payment.review_notes || ''
-    )
-
-    if (notes === null) return
-
-    setReviewingId(payment.id)
-    setMessage('')
-
-    try {
-      const response = await reviewPayment(payment.id, {
-        review_status: decision,
-        review_notes: notes,
-      })
-
-      const updatedPayment = response.data.payment
-
-      setPayments((current) =>
-        current.map((item) =>
-          item.id === payment.id ? updatedPayment : item
-        )
-      )
-
-      setMessage(`Payment #${payment.id} marked ${decision}.`)
-    } catch (requestError) {
-      setMessage(
-        requestError.response?.data?.error ||
-        requestError.response?.data?.detail ||
-        requestError.userMessage ||
-        'Unable to save payment review.'
-      )
-    } finally {
-      setReviewingId(null)
-    }
-  }
 
   if (loading) {
     return (
@@ -175,10 +132,9 @@ export default function AdminVerification() {
           <span className="eyebrow eyebrow--green">
             Administrator workspace
           </span>
-          <h1>Verification and moderation</h1>
+          <h1>Eligibility and publisher verification</h1>
           <p>
-            Review publisher applications, submitted opportunities,
-            and M-Pesa transactions.
+            Verify applicant eligibility and review publisher and opportunity submissions.
           </p>
         </div>
       </div>
@@ -361,83 +317,42 @@ export default function AdminVerification() {
       </section>
 
       <section className="dashboard-panel">
-        <div className="panel-heading">
-          <div>
-            <h2>Payment transactions</h2>
-            <p>Review M-Pesa transactions and record reconciliation decisions.</p>
-          </div>
-        </div>
-
-        {paymentError && (
-          <div>
-            <p className="form-feedback">{paymentError}</p>
-            <button
-              type="button"
-              className="button button--outline"
-              onClick={load}
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
-        {!paymentError && payments.length === 0 && (
-          <p className="empty-state empty-state--small">
-            No payment transactions have been recorded.
-          </p>
-        )}
-
-        {payments.map((payment) => (
-          <article key={payment.id} className="admin-review-row">
-            <div>
-              <strong>
-                Payment #{payment.id} · {payment.recipient_name}
-              </strong>
-              <span>
-                Publisher: {payment.user ? `Account #${payment.user}` : 'Account unavailable'}
-              </span>
-              <span>Purpose: {payment.purpose}</span>
-              <span>Amount: {formatCurrency(payment.amount)}</span>
-              <span>Phone: {payment.phone_number}</span>
-              <span>
-                M-Pesa receipt: {payment.mpesa_receipt_number || 'Not received'}
-              </span>
-              <span>
-                Transaction: {titleCase(payment.status)}
-                {' · '}
-                Review: {titleCase(payment.review_status)}
-              </span>
-              <span>Created: {formatDate(payment.created_at)}</span>
-
-              {payment.result_description && (
-                <span>Result: {payment.result_description}</span>
-              )}
-
-              {payment.review_notes && (
-                <span>Review notes: {payment.review_notes}</span>
-              )}
+        <div className="panel-heading"><div><h2>Application eligibility checks</h2><p>Check the opportunity's published eligibility criteria and the applicant's documents. You do not select the successful applicant.</p></div></div>
+        {applicationReviewError && <p className="form-feedback">{applicationReviewError}</p>}
+        {!applicationReviewError && applicationReviews.length === 0 && <p className="empty-state empty-state--small">No applications have been submitted.</p>}
+        {applicationReviews.map((application) => {
+          const requirementText = [application.opportunity_eligibility, application.opportunity_required_qualifications].filter(Boolean).join('\n')
+          const requirements = requirementText.split(/\n|[;•]/).map((value) => value.trim()).filter(Boolean)
+          const checklist = requirements.length ? requirements : ['CV or relevant profile document submitted', 'Required supporting documents attached']
+          const draft = eligibilityDrafts[application.id] || {}
+          const documentList = application.applicant_documents || []
+          return <article className="application-review-card" key={application.id}>
+            <div className="application-review-card__heading"><div><strong>{application.applicant_name}</strong><span>{application.applicant_email}</span><span>{application.opportunity_title}</span></div><span className={`status status--${application.eligibility_reviewed_at ? 'approved' : 'pending'}`}>{application.eligibility_reviewed_at ? 'Report submitted' : 'Pending eligibility check'}</span></div>
+            <h3>Published eligibility criteria</h3>
+            {checklist.map((criterion) => <label className="checkbox-field" key={criterion}><input type="checkbox" checked={typeof draft[criterion] === 'boolean' ? draft[criterion] : false} onChange={(event) => setEligibilityDrafts((current) => ({ ...current, [application.id]: { ...(current[application.id] || {}), [criterion]: event.target.checked } }))} /> Applicant meets: {criterion}</label>)}
+            <h3>Applicant documents</h3>
+            <div className="application-review-card__documents">
+              {documentList.map((document, index) => <a key={index} href={document.url} target="_blank" rel="noreferrer">{document.label || titleCase(document.document_type)}</a>)}
+              {application.cv && <a href={application.cv} target="_blank" rel="noreferrer">Application CV</a>}
+              {application.supporting_document && <a href={application.supporting_document} target="_blank" rel="noreferrer">Application supporting document</a>}
+              {!documentList.length && !application.cv && !application.supporting_document && <span>No documents uploaded.</span>}
             </div>
-
-            <div>
-              <button
-                type="button"
-                className="button button--primary"
-                disabled={reviewingId === payment.id}
-                onClick={() => reviewTransaction(payment, 'verified')}
-              >
-                Verify
-              </button>
-              <button
-                type="button"
-                className="button button--outline"
-                disabled={reviewingId === payment.id}
-                onClick={() => reviewTransaction(payment, 'flagged')}
-              >
-                Flag
-              </button>
-            </div>
+            <label>Eligibility report notes<textarea rows="3" value={draft.notes || ''} onChange={(event) => setEligibilityDrafts((current) => ({ ...current, [application.id]: { ...(current[application.id] || {}), notes: event.target.value } }))} placeholder="List the documents checked and explain any unmet requirement." /></label>
+            {application.eligibility_reviewed_at && <p>Previous report: {application.eligibility_passed ? 'All criteria met' : 'One or more criteria not met'} · {formatDate(application.eligibility_reviewed_at)}</p>}
+            <button className="button button--primary" type="button" disabled={eligibilitySavingId === application.id || !checklist.every((criterion) => typeof draft[criterion] === 'boolean')} onClick={async () => {
+              setEligibilitySavingId(application.id)
+              setMessage('')
+              try {
+                const report = Object.fromEntries(checklist.map((criterion) => [criterion, Boolean(draft[criterion])]))
+                await saveAdminEligibilityReview(application.id, { eligibility_report: report, eligibility_report_notes: draft.notes || '', eligibility_passed: Object.values(report).every(Boolean) })
+                setMessage('Eligibility report saved. The publisher has been notified.')
+                await load()
+              } catch (requestError) {
+                setMessage(requestError.response?.data?.detail || requestError.userMessage || 'Unable to save eligibility report.')
+              } finally { setEligibilitySavingId(null) }
+            }}>{eligibilitySavingId === application.id ? 'Saving report...' : 'Save eligibility report and notify publisher'}</button>
           </article>
-        ))}
+        })}
       </section>
     </div>
   )
