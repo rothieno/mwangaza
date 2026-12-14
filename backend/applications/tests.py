@@ -208,6 +208,8 @@ class ApplicationAuthenticationTests(TestCase):
         self.assertEqual(application.eligibility_score, 20)
         self.assertEqual(application.skills_score, 16)
         self.assertEqual(application.reviewed_by, self.user)
+        self.assertEqual(application.review_history.count(), 1)
+        self.assertEqual(application.review_history.first().reviewer, self.user)
         self.assertIsNotNone(application.reviewed_at)
         self.assertEqual(
             application.decision_reason,
