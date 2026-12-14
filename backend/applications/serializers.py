@@ -87,6 +87,8 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
     opportunity_required_qualifications = serializers.CharField(source='opportunity.required_qualifications', read_only=True)
     reviewed_by_email = serializers.EmailField(source='reviewed_by.email', read_only=True, default=None)
     applicant_documents = serializers.SerializerMethodField()
+    cv = serializers.SerializerMethodField()
+    supporting_document = serializers.SerializerMethodField()
     review_history = ApplicationReviewSerializer(many=True, read_only=True)
 
     class Meta:
@@ -123,13 +125,26 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
             'applicant_documents',
         ]
 
+    def _absolute_file_url(self, file_field):
+        if not file_field:
+            return None
+        url = file_field.url
+        request = self.context.get('request')
+        return request.build_absolute_uri(url) if request else url
+
+    def get_cv(self, obj):
+        return self._absolute_file_url(obj.cv)
+
+    def get_supporting_document(self, obj):
+        return self._absolute_file_url(obj.supporting_document)
+
     def get_applicant_documents(self, obj):
         profile = getattr(obj.applicant, 'youth_profile', None)
         documents = []
         if profile and profile.cv:
-            documents.append({'label': 'CV', 'url': profile.cv.url, 'document_type': 'cv'})
+            documents.append({'label': 'CV', 'url': self._absolute_file_url(profile.cv), 'document_type': 'cv'})
         for document in obj.applicant.youth_documents.all():
-            documents.append({'label': document.title, 'url': document.file.url, 'document_type': document.document_type})
+            documents.append({'label': document.title, 'url': self._absolute_file_url(document.file), 'document_type': document.document_type})
         return documents
 
     def get_applicant_name(self, obj):
