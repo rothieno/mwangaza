@@ -232,6 +232,11 @@ class OrganizationMembershipManagementTests(TestCase):
         self.assertEqual(self.organization.verification_status, "pending")
         self.member.refresh_from_db()
         self.assertEqual(self.member.role, "youth")
+        self.client.force_authenticate(user=self.member)
+        organizations_response = self.client.get("/api/organizations/")
+        self.assertEqual(organizations_response.status_code, 200)
+        visible_organizations = organizations_response.data["results"]
+        self.assertEqual([item["id"] for item in visible_organizations], [self.organization.pk])
 
     def test_owner_can_suspend_member(self):
         membership = OrganizationMembership.objects.create(
