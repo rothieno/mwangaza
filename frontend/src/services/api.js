@@ -8,6 +8,9 @@ const api = axios.create({
 })
 
 api.interceptors.request.use((config) => {
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    config.headers.delete?.('Content-Type')
+  }
   const accessToken = localStorage.getItem('mwangaza_access')
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`
