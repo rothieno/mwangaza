@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ErrorState from '../components/ErrorState'
 import Loading from '../components/Loading'
-import { getProfile } from '../services/accountService'
+import { getProfile, getYouthDocuments, uploadYouthDocument, deleteYouthDocument } from '../services/accountService'
 import {
   deleteSavedOpportunity,
   getApplications,
@@ -20,26 +20,32 @@ export default function UserDashboard() {
     applications: [],
     saved: [],
     opportunities: [],
+    documents: [],
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [editingProfile, setEditingProfile] = useState(false)
   const [profileForm, setProfileForm] = useState({})
   const [profileMessage, setProfileMessage] = useState('')
+  const [documentForm, setDocumentForm] = useState({ title: '', document_type: 'cv', file: null })
+  const [documentBusy, setDocumentBusy] = useState(false)
+  const [documentMessage, setDocumentMessage] = useState('')
 
   const load = async () => {
     try {
-      const [profile, applications, saved, opportunities] = await Promise.all([
+      const [profile, applications, saved, opportunities, documents] = await Promise.all([
         getProfile(),
         getApplications(),
         getSavedOpportunities(),
         getOpportunities(),
+        getYouthDocuments(),
       ])
       setData({
         profile: profile.data,
         applications: applications.data.results || applications.data,
         saved: saved.data.results || saved.data,
         opportunities: (opportunities.data.results || opportunities.data).slice(0, 3),
+        documents: documents.data.results || documents.data,
       })
       setProfileForm(profile.data)
     } catch (requestError) {
@@ -64,6 +70,35 @@ export default function UserDashboard() {
     } catch (requestError) {
       setProfileMessage(requestError.userMessage)
     }
+  }
+
+  const uploadDocument = async (event) => {
+    event.preventDefault()
+    if (!documentForm.file) { setDocumentMessage('Choose a document to upload.'); return }
+    setDocumentBusy(true)
+    setDocumentMessage('')
+    const payload = new FormData()
+    payload.append('title', documentForm.title.trim() || documentForm.file.name)
+    payload.append('document_type', documentForm.document_type)
+    payload.append('file', documentForm.file)
+    try {
+      await uploadYouthDocument(payload)
+      setDocumentForm({ title: '', document_type: 'cv', file: null })
+      const response = await getYouthDocuments()
+      setData((current) => ({ ...current, documents: response.data.results || response.data }))
+      setDocumentMessage('Document uploaded successfully.')
+      event.target.reset()
+    } catch (requestError) {
+      setDocumentMessage(requestError.response?.data?.file?.[0] || requestError.response?.data?.detail || requestError.userMessage || 'Unable to upload document.')
+    } finally { setDocumentBusy(false) }
+  }
+
+  const removeDocument = async (id) => {
+    try {
+      await deleteYouthDocument(id)
+      setData((current) => ({ ...current, documents: current.documents.filter((item) => item.id !== id) }))
+      setDocumentMessage('Document removed.')
+    } catch (requestError) { setDocumentMessage(requestError.userMessage || 'Unable to remove document.') }
   }
 
   const removeSaved = async (id) => {
@@ -219,6 +254,17 @@ export default function UserDashboard() {
           )}
           {profileMessage && <p className="form-feedback">{profileMessage}</p>}
         </aside>
+
+        <section className="dashboard-panel dashboard-panel--wide">
+          <div className="panel-heading"><div><h2>My documents</h2><p>Keep your CV, certificates and academic records ready for applications.</p></div></div>
+          <form className="dashboard-form" onSubmit={uploadDocument}>
+            <label>Document type<select value={documentForm.document_type} onChange={(event) => setDocumentForm((current) => ({ ...current, document_type: event.target.value }))}><option value="cv">CV / Resume</option><option value="certificate">Certificate</option><option value="transcript">Academic transcript</option><option value="identification">Identification document</option><option value="other">Other supporting document</option></select></label>
+            <label>Document title<input value={documentForm.title} onChange={(event) => setDocumentForm((current) => ({ ...current, title: event.target.value }))} placeholder="e.g. KCSE certificate" /></label>
+            <label className="form-span">Choose file<input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required onChange={(event) => setDocumentForm((current) => ({ ...current, file: event.target.files?.[0] || null }))} /><small>PDF, Word, JPG or PNG · maximum 10 MB per file.</small></label>
+            <div className="form-span"><button className="button button--primary" type="submit" disabled={documentBusy}>{documentBusy ? 'Uploading...' : 'Upload document'}</button>{documentMessage && <p className="form-feedback" role="status">{documentMessage}</p>}</div>
+          </form>
+          {data.documents.length ? <div className="compact-list">{data.documents.map((document) => <div className="saved-item" key={document.id}><a href={document.file_url} target="_blank" rel="noreferrer"><span>{document.title}</span><span>{titleCase(document.document_type)} · {formatDate(document.uploaded_at)}</span></a><button className="table-action" type="button" onClick={() => removeDocument(document.id)}>Remove</button></div>)}</div> : <p className="empty-state empty-state--small">No documents uploaded yet. Upload your CV and relevant certificates here.</p>}
+        </section>
 
         <section className="dashboard-panel dashboard-panel--wide">
           <div className="panel-heading">
