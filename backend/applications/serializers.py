@@ -130,6 +130,8 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
         documents = []
         if profile.cv:
             documents.append({'label': 'CV', 'url': profile.cv.url, 'document_type': 'cv'})
+        for document in obj.applicant.youth_documents.all():
+            documents.append({'label': document.title, 'url': document.file.url, 'document_type': document.document_type})
         return documents
 
     def get_applicant_name(self, obj):
