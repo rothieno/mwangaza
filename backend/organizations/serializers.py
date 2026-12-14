@@ -53,6 +53,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
         ]
 
 
+
 class IndividualPublisherProfileSerializer(serializers.ModelSerializer):
     def validate_verification_document(self, value):
         if value.size > 5 * 1024 * 1024:
@@ -104,6 +105,7 @@ class OrganizationMembershipSerializer(serializers.ModelSerializer):
             'member_name', 'role', 'status', 'joined_at',
         ]
         read_only_fields = ['id', 'joined_at', 'user_email_display', 'member_name']
+        validators = []
 
     def get_member_name(self, obj):
         full_name = obj.user.get_full_name().strip()

@@ -1,15 +1,27 @@
+
 import logging
+
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
+
 from rest_framework import generics, status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import (
+    IsAuthenticated,
+    IsAdminUser,
+    BasePermission,
+)
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from organizations.models import OrganizationMembership
+from organizations.models import (
+    Organization,
+    OrganizationMembership,
+)
+from opportunities.models import Opportunity
 
 from .models import Payment
 from .serializers import PaymentSerializer
@@ -19,9 +31,30 @@ from .mpesa import initiate_stk_push
 logger = logging.getLogger(__name__)
 
 
+ELIGIBLE_CATEGORIES = [
+    'scholarship',
+    'mentorship',
+    'attachment',
+    'volunteering',
+]
+
+
+class IsPublisher(BasePermission):
+    """Only individual and organization publishers can use payments."""
+
+    def has_permission(self, request, view):
+        user = request.user
+
+        return (
+            user.is_authenticated
+            and not user.is_staff
+            and user.role in ['individual', 'organization']
+        )
+
+
 class PaymentListView(generics.ListAPIView):
     serializer_class = PaymentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsPublisher]
 
     def get_queryset(self):
         return Payment.objects.filter(
@@ -31,25 +64,53 @@ class PaymentListView(generics.ListAPIView):
 
 class PaymentDetailView(generics.RetrieveAPIView):
     serializer_class = PaymentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsPublisher]
 
     def get_queryset(self):
         return Payment.objects.filter(user=self.request.user)
 
 
+class PaymentRecipientsView(APIView):
+    permission_classes = [IsPublisher]
+
+    def get(self, request):
+        recipients = [
+            {
+                'recipient_type': 'platform',
+                'organization': None,
+                'name': 'Mwangaza Platform',
+            }
+        ]
+
+        organizations = Organization.objects.filter(
+            verification_status='approved',
+            opportunities__status='approved',
+            opportunities__category__in=ELIGIBLE_CATEGORIES,
+        ).distinct().order_by('name')
+
+        if request.user.role == 'organization':
+            authorized_ids = OrganizationMembership.objects.filter(
+                user=request.user,
+                status='active',
+                role__in=['owner', 'editor'],
+            ).values_list('organization_id', flat=True)
+
+            organizations = organizations.filter(
+                id__in=authorized_ids
+            )
+
+        for organization in organizations:
+            recipients.append({
+                'recipient_type': 'organization',
+                'organization': organization.id,
+                'name': organization.name,
+            })
+
+        return Response({'recipients': recipients})
+
+
 class InitiatePaymentView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def has_organization_permission(self, user, organization):
-        if user.is_staff:
-            return True
-
-        return OrganizationMembership.objects.filter(
-            user=user,
-            organization=organization,
-            status='active',
-            role__in=['owner', 'editor']
-        ).exists()
+    permission_classes = [IsPublisher]
 
     def post(self, request):
         serializer = PaymentSerializer(data=request.data)
@@ -60,26 +121,77 @@ class InitiatePaymentView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        recipient_type = serializer.validated_data.get(
+            'recipient_type'
+        )
         organization = serializer.validated_data.get('organization')
 
-        if not organization:
+        if recipient_type == 'platform':
+            if organization is not None:
+                return Response(
+                    {
+                        'error': (
+                            'Platform payments cannot have '
+                            'an organization recipient.'
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        elif recipient_type == 'organization':
+            if organization is None:
+                return Response(
+                    {'error': 'Select an organization recipient.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            eligible = Organization.objects.filter(
+                id=organization.id,
+                verification_status='approved',
+                opportunities__status='approved',
+                opportunities__category__in=ELIGIBLE_CATEGORIES,
+            ).exists()
+
+            if not eligible:
+                return Response(
+                    {
+                        'error': (
+                            'This organization is not an eligible '
+                            'payment recipient.'
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if request.user.role == 'organization':
+                has_permission = OrganizationMembership.objects.filter(
+                    user=request.user,
+                    organization=organization,
+                    status='active',
+                    role__in=['owner', 'editor'],
+                ).exists()
+
+                if not has_permission:
+                    return Response(
+                        {
+                            'error': (
+                                'You are not authorized to pay '
+                                'this organization.'
+                            )
+                        },
+                        status=status.HTTP_403_FORBIDDEN
+                    )
+
+        else:
             return Response(
-                {'error': 'An organization must be selected.'},
+                {'error': 'Invalid payment recipient type.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        if not self.has_organization_permission(request.user, organization):
-            return Response(
-                {
-                    'error': (
-                        'You are not authorized to initiate '
-                        'payments for this organization.'
-                    )
-                },
-                status=status.HTTP_403_FORBIDDEN
-            )
-
-        payment = serializer.save(user=request.user, status='pending')
+        payment = serializer.save(
+            user=request.user,
+            status='pending',
+        )
 
         try:
             mpesa_response = initiate_stk_push(payment)
@@ -113,6 +225,7 @@ class InitiatePaymentView(APIView):
                 'Unable to initiate M-Pesa STK Push for payment ID %s',
                 payment.id,
             )
+
             payment.result_description = (
                 'Unable to confirm the STK Push request. '
                 'Check payment status before retrying.'
@@ -120,10 +233,78 @@ class InitiatePaymentView(APIView):
             payment.save(
                 update_fields=['result_description', 'updated_at']
             )
+
             return Response({
                 'message': 'Unable to confirm the STK Push request.',
                 'error': 'Please check the payment status before retrying.',
             }, status=status.HTTP_502_BAD_GATEWAY)
+
+
+class AdminPaymentListView(generics.ListAPIView):
+    """Administrators can inspect all payment transactions."""
+
+    serializer_class = PaymentSerializer
+    permission_classes = [IsAdminUser]
+
+    def get_queryset(self):
+        return Payment.objects.select_related(
+            'user',
+            'organization',
+            'reviewed_by',
+        ).order_by('-created_at')
+
+
+class AdminPaymentReviewView(APIView):
+    """Administrators can verify or flag transactions."""
+
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, pk):
+        try:
+            payment = Payment.objects.get(pk=pk)
+        except Payment.DoesNotExist:
+            return Response(
+                {'error': 'Payment not found.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        review_status = request.data.get('review_status')
+        review_notes = request.data.get('review_notes', '')
+
+        if review_status not in ['verified', 'flagged']:
+            return Response(
+                {
+                    'error': (
+                        "Review status must be 'verified' or 'flagged'."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not isinstance(review_notes, str):
+            return Response(
+                {'error': 'Review notes must be text.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        payment.review_status = review_status
+        payment.review_notes = review_notes.strip()
+        payment.reviewed_by = request.user
+        payment.reviewed_at = timezone.now()
+
+        payment.save(update_fields=[
+            'review_status',
+            'review_notes',
+            'reviewed_by',
+            'reviewed_at',
+            'updated_at',
+        ])
+
+        return Response({
+            'message': 'Payment review saved.',
+            'payment': PaymentSerializer(payment).data,
+        })
+
 
 
 @method_decorator(csrf_exempt, name='dispatch')

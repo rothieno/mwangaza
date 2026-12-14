@@ -1,15 +1,23 @@
+
 from rest_framework import serializers
 from .models import Payment
 
 
 class PaymentSerializer(serializers.ModelSerializer):
+    recipient_name = serializers.SerializerMethodField()
 
+    def get_recipient_name(self, obj):
+        if obj.recipient_type == 'platform':
+            return 'Mwangaza Platform'
+
+        return obj.organization.name if obj.organization else 'Unknown recipient'
     class Meta:
         model = Payment
 
         fields = [
             'id',
             'user',
+            'recipient_type',
             'organization',
             'purpose',
             'amount',
@@ -21,12 +29,16 @@ class PaymentSerializer(serializers.ModelSerializer):
             'result_description',
             'callback_data',
             'status',
+            'review_status',
+            'reviewed_by',
+            'reviewed_at',
+            'review_notes',
             'created_at',
             'updated_at',
+            'recipient_name',
+
         ]
 
-        # These values are controlled by the authenticated request or by
-        # Safaricom's server-to-server callback, never by frontend input.
         read_only_fields = [
             'id',
             'user',
@@ -37,6 +49,10 @@ class PaymentSerializer(serializers.ModelSerializer):
             'result_description',
             'callback_data',
             'status',
+            'review_status',
+            'reviewed_by',
+            'reviewed_at',
+            'review_notes',
             'created_at',
             'updated_at',
         ]
@@ -49,7 +65,6 @@ class PaymentSerializer(serializers.ModelSerializer):
         return value.strip()
 
     def validate_amount(self, value):
-
         if value <= 0:
             raise serializers.ValidationError(
                 "Payment amount must be greater than zero."
@@ -63,7 +78,6 @@ class PaymentSerializer(serializers.ModelSerializer):
         return value
 
     def validate_phone_number(self, value):
-
         phone = (
             value.strip()
             .replace(" ", "")

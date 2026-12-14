@@ -93,7 +93,11 @@ class MpesaSTKPush:
             'PhoneNumber': self.payment.phone_number,
             'CallBackURL': settings.MPESA_CALLBACK_URL,
             'AccountReference': f'MWANGAZA-{self.payment.id}',
-            'TransactionDesc': 'Mwangaza Organization Payment',
+            'TransactionDesc': (
+    'Mwangaza Platform Payment'
+    if self.payment.recipient_type == 'platform'
+    else 'Mwangaza Organization Payment'
+),
         }
 
         base_url = (

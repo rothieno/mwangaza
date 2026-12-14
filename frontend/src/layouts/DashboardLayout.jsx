@@ -63,9 +63,12 @@ export default function DashboardLayout() {
               </NavLink>
             </>
           )}
-          <NavLink to="/payments" onClick={() => setOpen(false)}>
-            <WalletCards size={19} /> Payments
-          </NavLink>
+          {(user?.is_staff ||
+  ['individual', 'organization'].includes(user?.role)) && (
+  <NavLink to="/payments" onClick={() => setOpen(false)}>
+    <WalletCards size={19} /> Payments
+  </NavLink>
+)}
           {user?.is_staff && (
             <NavLink to="/dashboard/admin" onClick={() => setOpen(false)}>
               <ShieldCheck size={19} /> Verification
