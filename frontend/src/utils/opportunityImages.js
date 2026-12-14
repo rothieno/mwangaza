@@ -1,36 +1,41 @@
 const imageUrl = (photoId) =>
   `https://images.pexels.com/photos/${photoId}/pexels-photo-${photoId}.jpeg?auto=compress&cs=tinysrgb&w=1000`
 
-// Curated Pexels images: each category has its own photograph, featuring
-// Black students and young professionals in work, learning and enterprise settings.
+// Each opportunity category has a small image collection. The opportunity ID
+// selects the image, so separate listings in the same category do not all look alike.
 const categoryImages = {
-  employment: imageUrl('5999869'),
-  internship: imageUrl('3865843'),
-  attachment: imageUrl('3865845'),
-  scholarship: imageUrl('9829305'),
-  training: imageUrl('5905560'),
-  entrepreneurship: imageUrl('9430881'),
-  mentorship: imageUrl('3865834'),
-  volunteering: imageUrl('6147045'),
-  digital_skills: imageUrl('5749145'),
-  vocational_training: imageUrl('5905560'),
-  professional_development: imageUrl('6000120'),
-  business_support: imageUrl('5999849'),
-  career_development: imageUrl('6000120'),
-  student_support: imageUrl('5537492'),
+  employment: ['5999869', '6281833'].map(imageUrl),
+  internship: ['3865843', '5965559'].map(imageUrl),
+  attachment: ['3865845', '6238003'].map(imageUrl),
+  scholarship: ['9829305', '5965690'].map(imageUrl),
+  training: ['5905560', '6281831'].map(imageUrl),
+  entrepreneurship: ['9430881', '5999849'].map(imageUrl),
+  mentorship: ['3865834', '5965532'].map(imageUrl),
+  volunteering: ['6147045', '6238003'].map(imageUrl),
+  digital_skills: ['5749145', '5965690'].map(imageUrl),
+  vocational_training: ['5905560', '6238003'].map(imageUrl),
+  professional_development: ['6000120', '5965559'].map(imageUrl),
+  business_support: ['5999849', '9430881'].map(imageUrl),
+  career_development: ['6000120', '6281833'].map(imageUrl),
+  student_support: ['5537492', '9829305'].map(imageUrl),
 }
 
-export const defaultOpportunityImage = imageUrl('5999869')
+const fallbackImages = ['5999869', '6281833', '3865843', '5965559'].map(imageUrl)
+export const defaultOpportunityImage = fallbackImages[0]
 
-// Opportunity images are curated by category rather than relying on unrelated
-// publisher uploads or repeating a generic fallback across every listing.
 export function getOpportunityImage(opportunity = {}) {
   const category = String(opportunity.category || '').toLowerCase().trim()
-  return categoryImages[category] || defaultOpportunityImage
+  const images = categoryImages[category] || fallbackImages
+  const identity = Number(opportunity.id)
+  const index = Number.isFinite(identity) && identity > 0
+    ? (identity - 1) % images.length
+    : Array.from(String(opportunity.title || '')).reduce((sum, character) => sum + character.charCodeAt(0), 0) % images.length
+
+  return images[index]
 }
 
 export function getOpportunityTitle(opportunity) {
-  return (opportunity.title || '').replace(/^\[DEMO\]\s*/i, '')
+  return (opportunity.title || '').replace(/^\\[DEMO\\]\\s*/i, '')
 }
 
 export function getOpportunityPublisher(opportunity) {
