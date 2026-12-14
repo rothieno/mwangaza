@@ -18,6 +18,9 @@ from .serializers import (
 class IsOpportunityPublisher(BasePermission):
     """Only the opportunity's authorized publisher can manage its applications."""
 
+    def has_permission(self, request, view):
+        return not request.user.is_staff
+
     def has_object_permission(self, request, view, obj):
         if request.user.is_staff:
             return False
