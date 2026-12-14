@@ -435,20 +435,12 @@ export default function OrganizationDashboard() {
         </section>
         <section className="dashboard-panel">
           <div className="panel-heading">
-            <div><h2>Applicant management</h2><p>Assess each application fairly against the opportunity requirements. The administrator verifies eligibility first. You make the final accept or reject decision from that report.</p></div>
+            <div><h2>Applicant management</h2><p>Review the administrator's eligibility report before making your final selection. The administrator verifies eligibility first. You make the final accept or reject decision from that report.</p></div>
           </div>
           {applications.length ? (
             <div className="application-review-list">
               {applications.map((item) => {
                 const draft = reviewDrafts[item.id] || createReviewDraft(item)
-                const scores = [
-                  Number(draft.eligibility_score || 0),
-                  Number(draft.skills_score || 0),
-                  Number(draft.motivation_score || 0),
-                  Number(draft.experience_score || 0),
-                  Number(draft.completeness_score || 0),
-                ]
-                const totalScore = scores.reduce((sum, score) => sum + score, 0)
                 return (
                   <article className="application-review-card" key={item.id}>
                     <div className="application-review-card__heading">
