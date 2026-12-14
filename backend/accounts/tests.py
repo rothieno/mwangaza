@@ -1,5 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
+from django.core.files.uploadedfile import SimpleUploadedFile
+from .models import YouthDocument
 from rest_framework.test import APIClient
 
 
@@ -72,3 +74,32 @@ class AccountAuthenticationTests(TestCase):
             self.user.youth_profile.career_interests,
             "Software development",
         )
+
+
+    def test_youth_can_upload_list_and_delete_own_documents(self):
+        upload = SimpleUploadedFile('certificate.pdf', b'%PDF-1.4 sample', content_type='application/pdf')
+        response = self.client.post(
+            '/api/accounts/documents/',
+            {'title': 'KCSE certificate', 'document_type': 'certificate', 'file': upload},
+            format='multipart',
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        document = YouthDocument.objects.get(user=self.user)
+        self.assertEqual(document.title, 'KCSE certificate')
+
+        list_response = self.client.get('/api/accounts/documents/')
+        self.assertEqual(list_response.status_code, 200, list_response.data)
+        self.assertEqual(len(list_response.data), 1)
+
+        delete_response = self.client.delete(f'/api/accounts/documents/{document.pk}/')
+        self.assertEqual(delete_response.status_code, 204)
+        self.assertFalse(YouthDocument.objects.filter(pk=document.pk).exists())
+
+    def test_youth_document_upload_rejects_unsupported_file_types(self):
+        upload = SimpleUploadedFile('script.exe', b'not allowed', content_type='application/octet-stream')
+        response = self.client.post(
+            '/api/accounts/documents/',
+            {'title': 'Unknown file', 'document_type': 'other', 'file': upload},
+            format='multipart',
+        )
+        self.assertEqual(response.status_code, 400, response.data)
