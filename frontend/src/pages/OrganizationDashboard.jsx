@@ -14,7 +14,13 @@ import {
 } from '../services/opportunityService'
 import { formatDate, titleCase } from '../utils/format'
 import { getOpportunityTitle } from '../utils/opportunityImages'
-import { getAuthorizedOrganizations } from '../services/organizationService'
+import {
+  getAuthorizedOrganizations,
+  getOrganizationMemberships,
+  inviteOrganizationMember,
+  updateOrganizationMembership,
+  removeOrganizationMembership,
+} from '../services/organizationService'
 
 const initialForm = {
   title: '',
@@ -39,17 +45,24 @@ export default function OrganizationDashboard() {
   const [submitting, setSubmitting] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [organizations, setOrganizations] = useState([])
+  const [memberships, setMemberships] = useState([])
+  const [memberEmail, setMemberEmail] = useState('')
+  const [memberRole, setMemberRole] = useState('publisher')
+  const [memberBusy, setMemberBusy] = useState(false)
+  const [memberMessage, setMemberMessage] = useState('')
 
   const load = async () => {
     try {
-      const [myOpportunities, publisherApplications, organizationResponse] = await Promise.all([
+      const [myOpportunities, publisherApplications, organizationResponse, membershipResponse] = await Promise.all([
         getMyOpportunities(),
         getPublisherApplications(),
         getAuthorizedOrganizations(),
+        getOrganizationMemberships(),
       ])
       setOpportunities(myOpportunities.data.results || myOpportunities.data)
       setApplications(publisherApplications.data.results || publisherApplications.data)
       setOrganizations(organizationResponse.data.results || organizationResponse.data)
+      setMemberships(membershipResponse.data.results || membershipResponse.data)
     } catch (requestError) {
       setError(requestError.userMessage)
     } finally {
@@ -81,6 +94,59 @@ export default function OrganizationDashboard() {
       setSubmitting(false)
     }
   }
+
+  const inviteMember = async (event) => {
+    event.preventDefault()
+    if (!organizations.length) {
+      setMemberMessage('You need an active organization membership before inviting publishers.')
+      return
+    }
+    setMemberBusy(true)
+    setMemberMessage('')
+    try {
+      await inviteOrganizationMember({
+        organization: organizations[0].id,
+        user_email: memberEmail.trim(),
+        role: memberRole,
+      })
+      setMemberEmail('')
+      setMemberMessage('Invitation created. The member will remain pending until you activate them.')
+      const response = await getOrganizationMemberships()
+      setMemberships(response.data.results || response.data)
+    } catch (requestError) {
+      setMemberMessage(requestError.response?.data?.user_email?.[0]
+        || requestError.response?.data?.detail
+        || requestError.userMessage
+        || 'Unable to invite this member.')
+    } finally {
+      setMemberBusy(false)
+    }
+  }
+
+  const changeMembership = async (id, payload) => {
+    setMemberMessage('')
+    try {
+      await updateOrganizationMembership(id, payload)
+      const response = await getOrganizationMemberships()
+      setMemberships(response.data.results || response.data)
+      setMemberMessage('Membership updated.')
+    } catch (requestError) {
+      setMemberMessage(requestError.response?.data?.detail || requestError.userMessage || 'Unable to update membership.')
+    }
+  }
+
+  const removeMember = async (id) => {
+    if (!window.confirm('Remove this person from the organization?')) return
+    try {
+      await removeOrganizationMembership(id)
+      setMemberships((items) => items.filter((item) => item.id !== id))
+      setMemberMessage('Organization membership removed.')
+    } catch (requestError) {
+      setMemberMessage(requestError.response?.data?.detail || requestError.userMessage || 'Unable to remove member.')
+    }
+  }
+
+  const isOrganizationOwner = memberships.some((item) => item.role === 'owner')
 
   const changeStatus = async (id, status) => {
     try {
@@ -217,6 +283,71 @@ export default function OrganizationDashboard() {
         </form>
       </section>
 
+      {isOrganizationOwner && (
+        <section className="dashboard-panel">
+          <div className="panel-heading">
+            <div><h2>Organization members</h2><p>Invite existing Mwangaza accounts, activate pending members and manage access.</p></div>
+            <Users />
+          </div>
+          <form className="dashboard-form" onSubmit={inviteMember}>
+            <label className="form-span">Member email
+              <input type="email" required value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} placeholder="person@example.com" />
+            </label>
+            <label>Access role
+              <select value={memberRole} onChange={(event) => setMemberRole(event.target.value)}>
+                <option value="publisher">Publisher</option>
+                <option value="editor">Editor</option>
+              </select>
+            </label>
+            <div className="form-span">
+              <button className="button button--primary" type="submit" disabled={memberBusy || !memberEmail.trim()}>
+                {memberBusy ? 'Sending invitation...' : 'Invite member'}
+              </button>
+            </div>
+          </form>
+          {memberMessage && <p className="form-feedback" role="status">{memberMessage}</p>}
+          {memberships.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {memberships.map((member) => (
+                    <tr key={member.id}>
+                      <td><strong>{member.member_name || member.user_email_display}</strong><br /><small>{member.user_email_display}</small></td>
+                      <td>{titleCase(member.role)}</td>
+                      <td><span className={`status status--${member.status}`}>{titleCase(member.status)}</span></td>
+                      <td>
+                        {member.role !== 'owner' ? (
+                          <>
+                            <select
+                              aria-label={`Membership status for ${member.user_email_display}`}
+                              value={member.status}
+                              onChange={(event) => changeMembership(member.id, { status: event.target.value })}
+                            >
+                              {member.status === 'pending' && <option value="pending">Pending</option>}
+                              <option value="active">Active</option>
+                              <option value="suspended">Suspended</option>
+                            </select>
+                            <select
+                              aria-label={`Membership role for ${member.user_email_display}`}
+                              value={member.role}
+                              onChange={(event) => changeMembership(member.id, { role: event.target.value })}
+                            >
+                              <option value="publisher">Publisher</option>
+                              <option value="editor">Editor</option>
+                            </select>
+                            <button className="table-action" type="button" onClick={() => removeMember(member.id)}>Remove</button>
+                          </>
+                        ) : <span>Organization owner</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <div className="empty-state empty-state--small">No organization members yet.</div>}
+        </section>
+      )}
       <div className="dashboard-grid dashboard-grid--single">
         <section className="dashboard-panel">
           <div className="panel-heading"><div><h2>My opportunities</h2><p>Opportunities linked to your authorized memberships.</p></div></div>
