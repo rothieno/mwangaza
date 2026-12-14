@@ -34,6 +34,23 @@ class Migration(migrations.Migration):
                 max_length=30,
             ),
         ),
+        migrations.AlterField(
+            model_name='applicationreview',
+            name='status',
+            field=models.CharField(
+                choices=[
+                    ('submitted', 'Submitted'),
+                    ('pending', 'Pending publisher decision'),
+                    ('under_review', 'Under Review'),
+                    ('shortlisted', 'Shortlisted'),
+                    ('additional_info_required', 'Additional information required'),
+                    ('rejected', 'Rejected'),
+                    ('accepted', 'Accepted'),
+                    ('withdrawn', 'Withdrawn'),
+                ],
+                max_length=30,
+            ),
+        ),
         migrations.AddField(
             model_name='application',
             name='eligibility_report',
