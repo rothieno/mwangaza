@@ -71,11 +71,6 @@ export default function Home() {
           </div>
           <div className="hero-visual" aria-label="Young people collaborating">
             <div className="hero-visual__image">
-              <div className="hero-visual__people">
-                <span>Talent</span>
-                <span>Skills</span>
-                <span>Growth</span>
-              </div>
             </div>
             <div className="hero-visual__card hero-visual__card--top">
               <strong>Discover</strong>
