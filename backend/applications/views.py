@@ -3,7 +3,7 @@ from django.db.models import Q
 from rest_framework import generics
 from rest_framework.permissions import BasePermission, IsAuthenticated
 
-from .models import Application, SavedOpportunity
+from .models import Application, ApplicationReview, SavedOpportunity
 from notifications.services import create_notification, notify_opportunity_publishers
 
 from .serializers import (
@@ -102,6 +102,18 @@ class ApplicationStatusUpdateView(generics.UpdateAPIView):
         updated_application = serializer.save(
             reviewed_by=self.request.user,
             reviewed_at=timezone.now(),
+        )
+        ApplicationReview.objects.create(
+            application=updated_application,
+            reviewer=self.request.user,
+            status=updated_application.status,
+            eligibility_score=updated_application.eligibility_score,
+            skills_score=updated_application.skills_score,
+            motivation_score=updated_application.motivation_score,
+            experience_score=updated_application.experience_score,
+            completeness_score=updated_application.completeness_score,
+            review_notes=updated_application.review_notes,
+            decision_reason=updated_application.decision_reason,
         )
         if updated_application.status != previous_status:
             create_notification(
