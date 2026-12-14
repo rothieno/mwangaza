@@ -139,6 +139,8 @@ class ApplicationStatusUpdateView(generics.UpdateAPIView):
             return Application.objects.none()
 
         return Application.objects.filter(
+            status='pending'
+        ).filter(
             Q(opportunity__publisher_user=user) |
             Q(
                 opportunity__organization__memberships__user=user,
