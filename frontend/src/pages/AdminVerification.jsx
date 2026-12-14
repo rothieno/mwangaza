@@ -15,12 +15,15 @@ import {
   reviewPayment,
 } from '../services/paymentService'
 import { formatCurrency, formatDate, titleCase } from '../utils/format'
+import { getPublisherApplications } from '../services/applicationService'
 
 export default function AdminVerification() {
   const [organizations, setOrganizations] = useState([])
   const [individuals, setIndividuals] = useState([])
   const [opportunities, setOpportunities] = useState([])
   const [payments, setPayments] = useState([])
+  const [applicationReviews, setApplicationReviews] = useState([])
+  const [applicationReviewError, setApplicationReviewError] = useState('')
   const [status, setStatus] = useState('pending')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -52,8 +55,13 @@ export default function AdminVerification() {
     }
 
     try {
-      const paymentResponse = await getAdminPayments()
+      const [paymentResponse, applicationResponse] = await Promise.all([
+        getAdminPayments(),
+        getPublisherApplications(),
+      ])
       setPayments(paymentResponse.data.results || paymentResponse.data)
+      setApplicationReviews(applicationResponse.data.results || applicationResponse.data)
+      setApplicationReviewError('')
     } catch (requestError) {
       setPaymentError(
         requestError.response?.data?.detail ||
@@ -297,6 +305,46 @@ export default function AdminVerification() {
             No opportunity submissions in this queue.
           </p>
         )}
+      </section>
+
+      <section className="dashboard-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Application oversight</h2>
+            <p>Monitor decisions made by opportunity publishers. Administrators can review records but cannot change publisher selections.</p>
+          </div>
+        </div>
+        {applicationReviewError && <p className="form-feedback">{applicationReviewError}</p>}
+        {!applicationReviewError && applicationReviews.length === 0 && (
+          <p className="empty-state empty-state--small">No applications have been submitted.</p>
+        )}
+        {applicationReviews.map((application) => {
+          const scoreFields = [
+            application.eligibility_score,
+            application.skills_score,
+            application.motivation_score,
+            application.experience_score,
+            application.completeness_score,
+          ]
+          const hasScore = scoreFields.some((score) => score !== null && score !== undefined)
+          const totalScore = scoreFields.reduce((sum, score) => sum + (Number(score) || 0), 0)
+          return (
+            <article key={application.id} className="admin-review-row">
+              <div>
+                <strong>{application.applicant_name} · {application.opportunity_title}</strong>
+                <span>{application.applicant_email}</span>
+                <span>Status: {titleCase(application.status)}</span>
+                <span>Assessment: {hasScore ? `${totalScore}/100` : 'Not yet scored'}</span>
+                <span>Reviewed by: {application.reviewed_by_email || 'Not yet reviewed'}</span>
+                {application.review_notes && <span>Reviewer comments: {application.review_notes}</span>}
+                {application.decision_reason && <span>Decision reason: {application.decision_reason}</span>}
+                {application.cv && <a href={application.cv} target="_blank" rel="noreferrer">View CV</a>}
+                {application.supporting_document && <a href={application.supporting_document} target="_blank" rel="noreferrer">View supporting document</a>}
+              </div>
+              <span>{formatDate(application.updated_at)}</span>
+            </article>
+          )
+        })}
       </section>
 
       <section className="dashboard-panel">
