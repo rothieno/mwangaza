@@ -1,4 +1,4 @@
-import { Bookmark, Briefcase, CheckCircle2, Clock3, UserRound } from 'lucide-react'
+import { Bookmark, Briefcase, CheckCircle2, Clock3, LogOut, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ErrorState from '../components/ErrorState'
@@ -14,7 +14,7 @@ import { formatDate, titleCase } from '../utils/format'
 import useAuth from '../context/useAuth'
 
 export default function UserDashboard() {
-  const { user, saveProfile } = useAuth()
+  const { user, saveProfile, logout } = useAuth()
   const [data, setData] = useState({
     profile: null,
     applications: [],
@@ -89,7 +89,12 @@ export default function UserDashboard() {
           <h1>Welcome to Mwangaza</h1>
           <p>Your opportunity journey, applications and saved pathways in one place.</p>
         </div>
-        <Link className="button button--primary" to="/opportunities">Explore opportunities</Link>
+        <div className="dashboard-heading__actions">
+          <Link className="button button--primary" to="/opportunities">Explore opportunities</Link>
+          <button className="button button--outline" type="button" onClick={logout}>
+            <LogOut size={17} /> Sign out
+          </button>
+        </div>
       </div>
 
       <div className="stats-grid">
