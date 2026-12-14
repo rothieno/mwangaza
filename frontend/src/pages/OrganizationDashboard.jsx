@@ -23,13 +23,7 @@ import {
 } from '../services/organizationService'
 
 const createReviewDraft = (application) => ({
-  status: application.status === 'submitted' ? 'under_review' : application.status,
-  eligibility_score: application.eligibility_score ?? '',
-  skills_score: application.skills_score ?? '',
-  motivation_score: application.motivation_score ?? '',
-  experience_score: application.experience_score ?? '',
-  completeness_score: application.completeness_score ?? '',
-  review_notes: application.review_notes || '',
+  status: application.status === 'accepted' || application.status === 'rejected' ? application.status : '',
   decision_reason: application.decision_reason || '',
 })
 
@@ -184,40 +178,29 @@ export default function OrganizationDashboard() {
     }))
   }
 
-  const submitApplicationReview = async (application) => {
-    const draft = reviewDrafts[application.id]
-    if (!draft) return
-    if (['rejected', 'additional_info_required'].includes(draft.status) && !draft.decision_reason.trim()) {
-      setMessage('Please provide an explanation for the applicant before saving this decision.')
+  const submitApplicationReview = async (application, decision) => {
+    const draft = reviewDrafts[application.id] || createReviewDraft(application)
+    if (!application.eligibility_reviewed_at) {
+      setMessage('The administrator must complete the eligibility report first.')
       return
     }
-
+    if (decision === 'accepted' && application.eligibility_passed !== true) {
+      setMessage('This application cannot be accepted because the administrator has not confirmed that all eligibility requirements are met.')
+      return
+    }
+    if (decision === 'rejected' && !draft.decision_reason.trim()) {
+      setMessage('Please provide a clear reason for rejecting this application.')
+      return
+    }
     setReviewSavingId(application.id)
     setMessage('')
-    const payload = {
-      ...draft,
-      eligibility_score: draft.eligibility_score === '' ? null : Number(draft.eligibility_score),
-      skills_score: draft.skills_score === '' ? null : Number(draft.skills_score),
-      motivation_score: draft.motivation_score === '' ? null : Number(draft.motivation_score),
-      experience_score: draft.experience_score === '' ? null : Number(draft.experience_score),
-      completeness_score: draft.completeness_score === '' ? null : Number(draft.completeness_score),
-    }
-
     try {
-      const response = await updateApplicationStatus(application.id, payload)
-      setApplications((items) => items.map((item) =>
-        item.id === application.id ? { ...item, ...response.data } : item
-      ))
-      setMessage('Application assessment saved and applicant notified of the status change.')
+      await updateApplicationStatus(application.id, { status: decision, decision_reason: draft.decision_reason })
+      setMessage(`Application ${decision} successfully. The applicant has been notified.`)
       await load()
     } catch (requestError) {
       const detail = requestError.response?.data
-      setMessage(
-        detail?.decision_reason?.[0] ||
-        detail?.detail ||
-        requestError.userMessage ||
-        'Unable to save this application assessment.'
-      )
+      setMessage(detail?.status?.[0] || detail?.decision_reason?.[0] || detail?.detail || requestError.userMessage || 'Unable to save the publisher decision.')
     } finally {
       setReviewSavingId(null)
     }
@@ -452,7 +435,7 @@ export default function OrganizationDashboard() {
         </section>
         <section className="dashboard-panel">
           <div className="panel-heading">
-            <div><h2>Applicant management</h2><p>Assess each application fairly against the opportunity requirements. The publisher makes the selection decision.</p></div>
+            <div><h2>Applicant management</h2><p>Assess each application fairly against the opportunity requirements. The administrator verifies eligibility first. You make the final accept or reject decision from that report.</p></div>
           </div>
           {applications.length ? (
             <div className="application-review-list">
@@ -481,53 +464,25 @@ export default function OrganizationDashboard() {
                       {item.cv && <a href={item.cv} target="_blank" rel="noreferrer">View CV</a>}
                       {item.supporting_document && <a href={item.supporting_document} target="_blank" rel="noreferrer">View supporting document</a>}
                     </div>
-                    <details className="application-review-card__details">
-                      <summary>Assess application and record decision</summary>
-                      <p className="form-hint">Use the same published criteria for every applicant. Do not penalise an entry-level applicant simply for having limited work experience.</p>
-                      <div className="application-assessment-grid">
-                        {[
-                          ['eligibility_score', 'Eligibility', 25],
-                          ['skills_score', 'Skills and qualifications', 25],
-                          ['motivation_score', 'Motivation', 20],
-                          ['experience_score', 'Relevant experience', 15],
-                          ['completeness_score', 'Application completeness', 15],
-                        ].map(([field, label, max]) => (
-                          <label key={field}>{label} (/{max})
-                            <input
-                              type="number"
-                              min="0"
-                              max={max}
-                              value={draft[field]}
-                              onChange={(event) => updateReviewDraft(item.id, { [field]: event.target.value })}
-                            />
+                    <div className="application-review-card__details">
+                      <h3>Administrator eligibility report</h3>
+                      {item.eligibility_reviewed_at ? (
+                        <>
+                          <p><strong>Result:</strong> {item.eligibility_passed ? 'Eligible — all listed requirements met' : 'Not eligible — one or more requirements not met'}</p>
+                          <ul>{Object.entries(item.eligibility_report || {}).map(([criterion, met]) => <li key={criterion}>{met ? '✓' : '✕'} {criterion}</li>)}</ul>
+                          {item.eligibility_report_notes && <p>{item.eligibility_report_notes}</p>}
+                          <label>Reason for rejection (required only when rejecting)
+                            <textarea rows="2" value={(reviewDrafts[item.id] || createReviewDraft(item)).decision_reason} onChange={(event) => updateReviewDraft(item.id, { decision_reason: event.target.value })} placeholder="Explain the opportunity-related reason to the applicant." />
                           </label>
-                        ))}
-                        <div className="application-assessment-total">
-                          <strong>Assessment score</strong>
-                          <strong>{totalScore}/100</strong>
-                        </div>
-                      </div>
-                      <label>Reviewer comments
-                        <textarea rows="3" value={draft.review_notes} onChange={(event) => updateReviewDraft(item.id, { review_notes: event.target.value })} placeholder="Record strengths, gaps or interview recommendations." />
-                      </label>
-                      <label>Decision
-                        <select value={draft.status} onChange={(event) => updateReviewDraft(item.id, { status: event.target.value })}>
-                          <option value="under_review">Under review</option>
-                          <option value="shortlisted">Shortlisted</option>
-                          <option value="additional_info_required">Additional information required</option>
-                          <option value="accepted">Accepted</option>
-                          <option value="rejected">Rejected</option>
-                        </select>
-                      </label>
-                      {['rejected', 'additional_info_required'].includes(draft.status) && (
-                        <label>{draft.status === 'rejected' ? 'Reason for rejection (required)' : 'Information the applicant should provide (required)'}
-                          <textarea rows="2" required value={draft.decision_reason} onChange={(event) => updateReviewDraft(item.id, { decision_reason: event.target.value })} placeholder="Explain the opportunity-related reason or the additional information needed." />
-                        </label>
+                          <div className="application-review-card__actions">
+                            <button className="button button--primary" type="button" disabled={reviewSavingId === item.id || item.eligibility_passed !== true} onClick={() => submitApplicationReview(item, 'accepted')}>{reviewSavingId === item.id ? 'Saving...' : 'Accept application'}</button>
+                            <button className="button button--outline" type="button" disabled={reviewSavingId === item.id} onClick={() => submitApplicationReview(item, 'rejected')}>Reject application</button>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="form-hint">The application remains Pending until the administrator completes the eligibility check and sends the report.</p>
                       )}
-                      <button className="button button--primary" type="button" disabled={reviewSavingId === item.id} onClick={() => submitApplicationReview(item)}>
-                        {reviewSavingId === item.id ? 'Saving assessment...' : 'Save assessment and decision'}
-                      </button>
-                    </details>
+                    </div>
                     {item.reviewed_at && <small>Last reviewed: {formatDate(item.reviewed_at)}</small>}
                   </article>
                 )
