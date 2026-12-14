@@ -178,7 +178,9 @@ class OrganizationMembershipDetailView(generics.RetrieveUpdateDestroyAPIView):
             raise PermissionDenied('The organization owner membership cannot be changed here.')
         requested_status = serializer.validated_data.get('status', membership.status)
         requested_role = serializer.validated_data.get('role', membership.role)
-        if requested_status not in {'active', 'suspended'}:
+        if requested_status not in {'active', 'suspended'} and not (
+            requested_status == 'pending' and membership.status == 'pending'
+        ):
             raise PermissionDenied('Memberships can only be activated or suspended here.')
         if requested_role not in {'editor', 'publisher'}:
             raise PermissionDenied('Only editor and publisher roles can be assigned.')
