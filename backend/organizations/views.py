@@ -136,7 +136,7 @@ class OrganizationMembershipListCreateView(generics.ListCreateAPIView):
             organization__memberships__user=self.request.user,
             organization__memberships__status='active',
             organization__memberships__role='owner',
-        ).distinct()
+        ).select_related('organization', 'user').distinct().order_by('organization__name', 'user__email')
 
     def perform_create(self, serializer):
         organization = serializer.validated_data['organization']
@@ -147,10 +147,57 @@ class OrganizationMembershipListCreateView(generics.ListCreateAPIView):
             role='owner',
         ).exists()
         if not is_owner:
-            raise PermissionDenied('Only organization owners can add members.')
-        # New members must be explicitly activated by the organization owner
-        # after their membership request has been reviewed.
-        serializer.save(status='pending')
+            raise PermissionDenied('Only active organization owners can invite members.')
+        membership = serializer.save(status='pending')
+        create_notification(
+            membership.user,
+            'Organization invitation received',
+            f'You have been invited to join {organization.name}. The organization owner must activate your membership before you can publish.',
+            '/dashboard/organization',
+        )
+
+
+class OrganizationMembershipDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = OrganizationMembershipSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ['get', 'patch', 'delete', 'head', 'options']
+
+    def get_queryset(self):
+        return OrganizationMembership.objects.filter(
+            organization__memberships__user=self.request.user,
+            organization__memberships__status='active',
+            organization__memberships__role='owner',
+        ).select_related('organization', 'user').distinct()
+
+    def perform_update(self, serializer):
+        membership = self.get_object()
+        previous_status = membership.status
+        if {'organization', 'user'}.intersection(serializer.validated_data):
+            raise PermissionDenied('A membership cannot be transferred to another organization or account.')
+        if membership.role == 'owner':
+            raise PermissionDenied('The organization owner membership cannot be changed here.')
+        requested_status = serializer.validated_data.get('status', membership.status)
+        requested_role = serializer.validated_data.get('role', membership.role)
+        if requested_status not in {'active', 'suspended'} and not (
+            requested_status == 'pending' and membership.status == 'pending'
+        ):
+            raise PermissionDenied('Memberships can only be activated or suspended here.')
+        if requested_role not in {'editor', 'publisher'}:
+            raise PermissionDenied('Only editor and publisher roles can be assigned.')
+        updated = serializer.save()
+        if updated.status != previous_status:
+            title = 'Organization membership activated' if updated.status == 'active' else 'Organization membership suspended'
+            detail = (
+                f'Your membership in {updated.organization.name} is now active.'
+                if updated.status == 'active'
+                else f'Your membership in {updated.organization.name} has been suspended. Contact the organization owner if you believe this is a mistake.'
+            )
+            create_notification(updated.user, title, detail, '/dashboard/organization')
+
+    def perform_destroy(self, instance):
+        if instance.role == 'owner':
+            raise PermissionDenied('The organization owner membership cannot be removed.')
+        instance.delete()
 
 
 class OrganizationVerificationView(APIView):

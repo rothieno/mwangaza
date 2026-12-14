@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from accounts.models import User
 
 from .models import (
     IndividualPublisherProfile,
@@ -87,21 +88,70 @@ class IndividualPublisherProfileSerializer(serializers.ModelSerializer):
 
 
 class OrganizationMembershipSerializer(serializers.ModelSerializer):
-    def validate_role(self, value):
-        if value == 'owner':
-            raise serializers.ValidationError(
-                'Owner privileges cannot be assigned through member invitations.'
-            )
-        return value
+    user = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(),
+        required=False,
+        write_only=True,
+    )
+    user_email = serializers.EmailField(write_only=True, required=False)
+    user_email_display = serializers.EmailField(source='user.email', read_only=True)
+    member_name = serializers.SerializerMethodField()
 
     class Meta:
         model = OrganizationMembership
         fields = [
-            'id',
-            'organization',
-            'user',
-            'role',
-            'status',
-            'joined_at',
+            'id', 'organization', 'user', 'user_email', 'user_email_display',
+            'member_name', 'role', 'status', 'joined_at',
         ]
-        read_only_fields = ['id', 'status', 'joined_at']
+        read_only_fields = ['id', 'joined_at', 'user_email_display', 'member_name']
+
+    def get_member_name(self, obj):
+        full_name = obj.user.get_full_name().strip()
+        return full_name or obj.user.email
+
+    def validate(self, attrs):
+        user = attrs.get('user')
+        email = attrs.pop('user_email', None)
+        if user and email:
+            raise serializers.ValidationError(
+                'Provide either a member account ID or an email address, not both.'
+            )
+        if email:
+            try:
+                user = User.objects.get(email__iexact=email.strip())
+            except User.DoesNotExist:
+                raise serializers.ValidationError({
+                    'user_email': 'No Mwangaza account exists with this email. Ask the person to register first.'
+                })
+            attrs['user'] = user
+
+        target_user = user or (self.instance.user if self.instance else None)
+        organization = attrs.get('organization') or (
+            self.instance.organization if self.instance else None
+        )
+        if target_user is None and self.instance is None:
+            raise serializers.ValidationError({
+                'user_email': 'Enter the email address of an existing Mwangaza account.'
+            })
+
+        request = self.context.get('request')
+        if request and target_user and target_user.pk == request.user.pk:
+            raise serializers.ValidationError({
+                'user_email': 'You are already an organization member.'
+            })
+        if attrs.get('role') == 'owner':
+            raise serializers.ValidationError({
+                'role': 'Owner privileges cannot be assigned through member invitations.'
+            })
+        if organization and target_user:
+            duplicates = OrganizationMembership.objects.filter(
+                organization=organization,
+                user=target_user,
+            )
+            if self.instance:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                raise serializers.ValidationError({
+                    'user_email': 'This account already has a membership in the organization.'
+                })
+        return attrs

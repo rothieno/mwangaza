@@ -4,10 +4,12 @@ import { NavLink, Outlet } from 'react-router-dom'
 import Logo from '../components/Logo'
 import useAuth from '../context/useAuth'
 import { getUnreadNotificationCount } from '../services/notificationService'
+import { getAuthorizedOrganizations } from '../services/organizationService'
 
 export default function DashboardLayout() {
   const [open, setOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [hasOrganizationAccess, setHasOrganizationAccess] = useState(false)
   const { logout, user } = useAuth()
 
   const refreshUnreadCount = useCallback(async () => {
@@ -21,6 +23,12 @@ export default function DashboardLayout() {
 
   useEffect(() => {
     refreshUnreadCount()
+    getAuthorizedOrganizations()
+      .then((response) => {
+        const organizations = response.data.results || response.data
+        setHasOrganizationAccess(organizations.length > 0)
+      })
+      .catch(() => setHasOrganizationAccess(false))
     window.addEventListener('mwangaza-notifications-updated', refreshUnreadCount)
     return () => window.removeEventListener('mwangaza-notifications-updated', refreshUnreadCount)
   }, [refreshUnreadCount])
@@ -45,7 +53,7 @@ export default function DashboardLayout() {
             <Bell size={19} /> Notifications
             {unreadCount > 0 && <span className="sidebar-notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </NavLink>
-          {(user?.role === 'organization' || user?.role === 'individual') && (
+          {(user?.role === 'organization' || user?.role === 'individual' || hasOrganizationAccess) && (
             <>
               <NavLink to="/dashboard/organization" onClick={() => setOpen(false)}>
                 <Briefcase size={19} /> Publisher workspace
