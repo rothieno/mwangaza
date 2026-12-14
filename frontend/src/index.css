@@ -73,7 +73,7 @@ p { line-height: 1.65; }
 .search-bar--compact { margin: 30px auto 0; max-width: 760px; }
 .hero-visual { position: relative; min-height: 560px; }
 .hero-visual__image { position: absolute; inset: 45px 10px 35px 30px; overflow: hidden; border-radius: 220px 220px 28px 28px; background: linear-gradient(145deg, #376b59, #173d31); border: 1px solid rgba(255,255,255,.18); }
-.hero-visual__image { background-image: linear-gradient(rgba(16,56,46,.2), rgba(16,56,46,.55)), url('https://images.pexels.com/photos/5940828/pexels-photo-5940828.jpeg?auto=compress&cs=tinysrgb&w=1400'); background-size: cover; background-position: center; }
+.hero-visual__image { background-image: linear-gradient(rgba(16,56,46,.2), rgba(16,56,46,.55)), url('https://images.pexels.com/photos/5940713/pexels-photo-5940713.jpeg?auto=compress&cs=tinysrgb&w=1400'); background-size: cover; background-position: center; }
 .hero-visual__image::before, .hero-visual__image::after { content: ''; position: absolute; border-radius: 50%; background: var(--gold); opacity: .2; }
 .hero-visual__image::before { width: 360px; height: 360px; top: -120px; right: -100px; }
 .hero-visual__image::after { width: 260px; height: 260px; bottom: -100px; left: -90px; }
@@ -111,7 +111,7 @@ p { line-height: 1.65; }
 .category-grid strong { color: var(--deep-green); }
 .category-grid span { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .81rem; }
 .split-feature { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
-.split-feature__visual { min-height: 490px; display: grid; place-items: center; background: linear-gradient(rgba(16,56,46,.18), rgba(16,56,46,.36)), url('https://images.pexels.com/photos/33569518/pexels-photo-33569518.jpeg?auto=compress&cs=tinysrgb&w=1200') center/cover; border-radius: 180px 180px 20px 20px; }
+.split-feature__visual { min-height: 490px; display: grid; place-items: center; background: linear-gradient(rgba(16,56,46,.18), rgba(16,56,46,.36)), url('https://images.pexels.com/photos/5940706/pexels-photo-5940706.jpeg?auto=compress&cs=tinysrgb&w=1200') center/cover; border-radius: 180px 180px 20px 20px; }
 .split-feature__quote { width: 68%; background: var(--deep-green); color: var(--ivory); border-radius: 14px; padding: 30px; box-shadow: var(--shadow); }
 .split-feature__quote svg { color: var(--gold); }
 .split-feature__quote blockquote { margin: 20px 0 0; font-family: 'Manrope'; font-size: 1.35rem; line-height: 1.45; }
@@ -146,7 +146,7 @@ p { line-height: 1.65; }
 
 .page-hero { background: var(--deep-green); color: var(--ivory); padding: 100px 0; }
 .page-hero--compact { padding: 80px 0; }
-.page-hero--about { background: linear-gradient(90deg, rgba(16,56,46,.92), rgba(16,56,46,.72)), url('https://images.pexels.com/photos/6457572/pexels-photo-6457572.jpeg?auto=compress&cs=tinysrgb&w=1400') center/cover; }
+.page-hero--about { background: linear-gradient(90deg, rgba(16,56,46,.92), rgba(16,56,46,.72)), url('https://images.pexels.com/photos/5940713/pexels-photo-5940713.jpeg?auto=compress&cs=tinysrgb&w=1400') center/cover; }
 .page-hero__content { max-width: 850px; }
 .page-hero h1 { color: var(--ivory); font-size: clamp(2.7rem, 6vw, 4.7rem); letter-spacing: -.04em; margin-bottom: 18px; }
 .page-hero p { color: #d3dfd7; font-size: 1.12rem; max-width: 700px; }
@@ -158,7 +158,7 @@ p { line-height: 1.65; }
 .value-grid svg { color: var(--gold); }
 .value-grid h3 { margin: 22px 0 10px; }
 .value-grid p { color: var(--muted); font-size: .9rem; }
-.story-panel { background: linear-gradient(90deg, rgba(23,76,60,.96), rgba(23,76,60,.78)), url('https://images.pexels.com/photos/5965540/pexels-photo-5965540.jpeg?auto=compress&cs=tinysrgb&w=1400') center/cover; color: var(--ivory); border-radius: 18px; padding: 58px; }
+.story-panel { background: linear-gradient(90deg, rgba(23,76,60,.96), rgba(23,76,60,.78)), url('https://images.pexels.com/photos/5965553/pexels-photo-5965553.jpeg?auto=compress&cs=tinysrgb&w=1400') center/cover; color: var(--ivory); border-radius: 18px; padding: 58px; }
 .story-panel h2 { color: var(--ivory); font-size: clamp(2.2rem,4vw,3.4rem); }
 .story-panel p { max-width: 750px; color: #d0ddd5; }
 
