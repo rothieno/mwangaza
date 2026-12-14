@@ -18,6 +18,7 @@ import Payments from './pages/Payments'
 import NotFound from './pages/NotFound'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminVerification from './pages/AdminVerification'
+import AdminPayments from './pages/AdminPayments'
 import PublisherOnboarding from './pages/PublisherOnboarding'
 import Notifications from './pages/Notifications'
 import AdminRoute from './components/AdminRoute'
@@ -111,6 +112,7 @@ function App() {
 
           <Route element={<AdminRoute />}>
             <Route path="admin" element={<AdminVerification />} />
+            <Route path="admin/payments" element={<AdminPayments />} />
           </Route>
 
           <Route path="publisher" element={<PublisherOnboarding />} />
