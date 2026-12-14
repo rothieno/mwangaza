@@ -1,7 +1,7 @@
 from django.db.models import Q
 
 from rest_framework import generics
-from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.permissions import BasePermission, IsAuthenticated, IsAdminUser
 
 from .models import Application, ApplicationReview, SavedOpportunity
 from notifications.services import create_notification, notify_opportunity_publishers
@@ -11,6 +11,7 @@ from .serializers import (
     PublisherApplicationSerializer,
     SavedOpportunitySerializer,
     ApplicationStatusSerializer,
+    AdminEligibilityReviewSerializer,
 )
 
 
@@ -69,11 +70,11 @@ class PublisherApplicationsView(generics.ListAPIView):
 
         if user.is_staff:
             return Application.objects.select_related(
-                'applicant', 'opportunity'
+                'applicant', 'opportunity', 'eligibility_reviewed_by'
             ).all()
 
         return Application.objects.select_related(
-            'applicant', 'opportunity'
+            'applicant', 'opportunity', 'eligibility_reviewed_by'
         ).filter(
             Q(opportunity__publisher_user=user) |
             Q(
@@ -135,7 +136,7 @@ class ApplicationStatusUpdateView(generics.UpdateAPIView):
         user = self.request.user
 
         if user.is_staff:
-            return Application.objects.all()
+            return Application.objects.none()
 
         return Application.objects.filter(
             Q(opportunity__publisher_user=user) |
@@ -172,3 +173,30 @@ class SavedOpportunityDeleteView(generics.DestroyAPIView):
         return SavedOpportunity.objects.filter(
             user=self.request.user
         )
+
+
+class AdminEligibilityApplicationsView(generics.ListAPIView):
+    serializer_class = PublisherApplicationSerializer
+    permission_classes = [IsAdminUser]
+
+    def get_queryset(self):
+        return Application.objects.select_related('applicant', 'opportunity', 'eligibility_reviewed_by').all()
+
+
+class AdminEligibilityReviewUpdateView(generics.UpdateAPIView):
+    serializer_class = AdminEligibilityReviewSerializer
+    permission_classes = [IsAdminUser]
+    queryset = Application.objects.select_related('applicant', 'opportunity')
+
+    def perform_update(self, serializer):
+        from django.utils import timezone
+        application = serializer.save(eligibility_reviewed_by=self.request.user, eligibility_reviewed_at=timezone.now(), status='pending')
+        ApplicationReview.objects.create(application=application, reviewer=self.request.user, status='pending', review_notes=application.eligibility_report_notes, decision_reason='Eligibility report sent to publisher.')
+        publisher = application.opportunity.publisher_user
+        if publisher:
+            create_notification(publisher, 'Eligibility review completed', f'Administrator eligibility report is ready for {application.applicant.get_full_name() or application.applicant.email} on {application.opportunity.title}. Please make the final application decision.', '/dashboard/organization')
+        elif application.opportunity.organization_id:
+            memberships = application.opportunity.organization.memberships.filter(status='active', role__in=['owner', 'editor', 'publisher']).select_related('user')
+            for membership in memberships:
+                create_notification(membership.user, 'Eligibility review completed', f'Administrator eligibility report is ready for {application.applicant.get_full_name() or application.applicant.email} on {application.opportunity.title}. Please make the final application decision.', '/dashboard/organization')
+        create_notification(application.applicant, 'Application eligibility checked', f'Your application for {application.opportunity.title} has completed the eligibility check and is pending the publisher decision.', '/dashboard')
