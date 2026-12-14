@@ -72,8 +72,8 @@ export default function SkillsDevelopment() {
           </div>
           <div className="skills-hero__image">
             <img
-              src="https://images.pexels.com/photos/5940713/pexels-photo-5940713.jpeg?auto=compress&cs=tinysrgb&w=1400"
-              alt="Young adults learning and collaborating around a laptop"
+              src="https://images.pexels.com/photos/6281831/pexels-photo-5940713.jpeg?auto=compress&cs=tinysrgb&w=1400"
+              alt="Young Black students working together on a laptop in a classroom"
               loading="lazy"
             />
             <div className="skills-hero__image-note">
@@ -113,8 +113,8 @@ export default function SkillsDevelopment() {
         <div className="container skills-feature-grid">
           <div className="skills-feature-grid__image">
             <img
-              src="https://images.pexels.com/photos/5940706/pexels-photo-5940706.jpeg?auto=compress&cs=tinysrgb&w=1200"
-              alt="Young professionals sharing ideas during a team workshop"
+              src="https://images.pexels.com/photos/5965559/pexels-photo-5965532.jpeg?auto=compress&cs=tinysrgb&w=1200"
+              alt="A young Black woman studying with a classmate on a laptop"
               loading="lazy"
             />
           </div>
@@ -172,16 +172,16 @@ export default function SkillsDevelopment() {
           </div>
           <div className="skills-photo-grid">
             <figure>
-              <img src="https://images.pexels.com/photos/5965553/pexels-photo-5965553.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Young adults collaborating on a learning project around a laptop" loading="lazy" />
-              <figcaption>Peer learning and digital confidence</figcaption>
+              <img src="https://images.pexels.com/photos/5965690/pexels-photo-5965553.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A young Black student taking notes with a tablet" loading="lazy" />
+              <figcaption>Digital learning and independent study</figcaption>
             </figure>
             <figure>
-              <img src="https://images.pexels.com/photos/5940706/pexels-photo-5940706.jpeg?auto=compress&cs=tinysrgb&w=900" alt="African tailors developing practical sewing and vocational skills" loading="lazy" />
-              <figcaption>Vocational skills and practical training</figcaption>
+              <img src="https://images.pexels.com/photos/5940706/pexels-photo-5940706.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Two young Black women collaborating on a campus assignment" loading="lazy" />
+              <figcaption>Peer collaboration and guided learning</figcaption>
             </figure>
             <figure>
-              <img src="https://images.pexels.com/photos/5940845/pexels-photo-5940845.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A young Kenyan entrepreneur working at a Nairobi market stall" loading="lazy" />
-              <figcaption>Entrepreneurship and local enterprise</figcaption>
+              <img src="https://images.pexels.com/photos/6238003/pexels-photo-5940845.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Young Black classmates sharing ideas during a study session" loading="lazy" />
+              <figcaption>Communication and confidence through peer learning</figcaption>
             </figure>
           </div>
         </div>
