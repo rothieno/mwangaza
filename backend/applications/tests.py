@@ -155,6 +155,7 @@ class ApplicationAuthenticationTests(TestCase):
         )
 
         self.assertEqual(self.submit_eligibility_report(application).status_code, 200)
+        self.client.force_authenticate(user=self.user)
         response = self.client.patch(
             f"/api/applications/{application.pk}/status/",
             {"status": "accepted"},
