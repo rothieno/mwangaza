@@ -173,6 +173,75 @@ class ApplicationAuthenticationTests(TestCase):
         self.assertEqual(notification.title, "Application status updated")
         self.assertIn("shortlisted", notification.message.lower())
 
+    def test_rejection_requires_a_reason_and_records_assessment(self):
+        self.opportunity.publisher_user = self.user
+        self.opportunity.save(update_fields=["publisher_user"])
+        application = Application.objects.create(
+            applicant=self.publisher,
+            opportunity=self.opportunity,
+        )
+
+        missing_reason = self.client.patch(
+            f"/api/applications/{application.pk}/status/",
+            {"status": "rejected"},
+            format="json",
+        )
+        self.assertEqual(missing_reason.status_code, 400, missing_reason.data)
+
+        accepted_review = self.client.patch(
+            f"/api/applications/{application.pk}/status/",
+            {
+                "status": "rejected",
+                "decision_reason": "The required qualification was not demonstrated.",
+                "review_notes": "Relevant experience was limited.",
+                "eligibility_score": 20,
+                "skills_score": 16,
+                "motivation_score": 18,
+                "experience_score": 8,
+                "completeness_score": 15,
+            },
+            format="json",
+        )
+        self.assertEqual(accepted_review.status_code, 200, accepted_review.data)
+        application.refresh_from_db()
+        self.assertEqual(application.status, "rejected")
+        self.assertEqual(application.eligibility_score, 20)
+        self.assertEqual(application.skills_score, 16)
+        self.assertEqual(application.reviewed_by, self.user)
+        self.assertIsNotNone(application.reviewed_at)
+        self.assertEqual(
+            application.decision_reason,
+            "The required qualification was not demonstrated.",
+        )
+
+    def test_administrator_can_view_applications_but_cannot_change_publisher_decisions(self):
+        self.opportunity.publisher_user = self.publisher
+        self.opportunity.save(update_fields=["publisher_user"])
+        application = Application.objects.create(
+            applicant=self.user,
+            opportunity=self.opportunity,
+        )
+        admin = get_user_model().objects.create_user(
+            email="admin@example.com",
+            password="test-password",
+            is_staff=True,
+        )
+        self.client.force_authenticate(user=admin)
+
+        list_response = self.client.get("/api/applications/publisher/")
+        self.assertEqual(list_response.status_code, 200, list_response.data)
+        results = list_response.data.get("results", list_response.data)
+        self.assertEqual(len(results), 1)
+
+        update_response = self.client.patch(
+            f"/api/applications/{application.pk}/status/",
+            {"status": "accepted"},
+            format="json",
+        )
+        self.assertEqual(update_response.status_code, 403, update_response.data)
+        application.refresh_from_db()
+        self.assertEqual(application.status, "submitted")
+
     def test_saved_opportunity_can_be_removed_without_jwt(self):
         saved = SavedOpportunity.objects.create(
             user=self.user,
