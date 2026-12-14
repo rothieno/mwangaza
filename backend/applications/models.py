@@ -76,6 +76,36 @@ class Application(models.Model):
         return f"{self.applicant.email} - {self.opportunity.title}"
 
 
+class ApplicationReview(models.Model):
+    application = models.ForeignKey(
+        Application,
+        on_delete=models.CASCADE,
+        related_name='review_history',
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='application_review_events',
+    )
+    status = models.CharField(max_length=30, choices=Application.STATUS_CHOICES)
+    eligibility_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    skills_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    motivation_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    experience_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    completeness_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    review_notes = models.TextField(blank=True)
+    decision_reason = models.TextField(blank=True)
+    reviewed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-reviewed_at']
+
+    def __str__(self):
+        return f"Review of application #{self.application_id} - {self.status}"
+
+
 class SavedOpportunity(models.Model):
 
     user = models.ForeignKey(
