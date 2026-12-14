@@ -10,7 +10,7 @@ import {
   getOpportunityModeration,
   getOrganizationVerifications,
 } from '../services/adminService'
-import { formatDate, titleCase } from '../utils/format'
+import { titleCase } from '../utils/format'
 
 export default function AdminVerification() {
   const [organizations, setOrganizations] = useState([])
