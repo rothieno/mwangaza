@@ -19,7 +19,7 @@ class IsOpportunityPublisher(BasePermission):
 
     def has_object_permission(self, request, view, obj):
         if request.user.is_staff:
-            return True
+            return False
 
         # A publisher must never review or change the status of their own
         # application, even when they also own the opportunity.
@@ -98,7 +98,11 @@ class ApplicationStatusUpdateView(generics.UpdateAPIView):
     def perform_update(self, serializer):
         application = self.get_object()
         previous_status = application.status
-        updated_application = serializer.save()
+        from django.utils import timezone
+        updated_application = serializer.save(
+            reviewed_by=self.request.user,
+            reviewed_at=timezone.now(),
+        )
         if updated_application.status != previous_status:
             create_notification(
                 updated_application.applicant,
