@@ -81,6 +81,14 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
             'status',
             'applied_at',
             'updated_at',
+            'eligibility_score',
+            'skills_score',
+            'motivation_score',
+            'experience_score',
+            'completeness_score',
+            'review_notes',
+            'decision_reason',
+            'reviewed_at',
         ]
 
     def get_applicant_name(self, obj):
@@ -130,11 +138,35 @@ class ApplicationStatusSerializer(serializers.ModelSerializer):
         choices=[
             ('under_review', 'Under Review'),
             ('shortlisted', 'Shortlisted'),
+            ('additional_info_required', 'Additional information required'),
             ('rejected', 'Rejected'),
             ('accepted', 'Accepted'),
         ]
     )
+    eligibility_score = serializers.IntegerField(min_value=0, max_value=25, required=False, allow_null=True)
+    skills_score = serializers.IntegerField(min_value=0, max_value=25, required=False, allow_null=True)
+    motivation_score = serializers.IntegerField(min_value=0, max_value=20, required=False, allow_null=True)
+    experience_score = serializers.IntegerField(min_value=0, max_value=15, required=False, allow_null=True)
+    completeness_score = serializers.IntegerField(min_value=0, max_value=15, required=False, allow_null=True)
 
     class Meta:
         model = Application
-        fields = ['status']
+        fields = [
+            'status',
+            'eligibility_score',
+            'skills_score',
+            'motivation_score',
+            'experience_score',
+            'completeness_score',
+            'review_notes',
+            'decision_reason',
+        ]
+
+    def validate(self, attrs):
+        status = attrs.get('status', self.instance.status if self.instance else None)
+        reason = attrs.get('decision_reason', '').strip()
+        if status == 'rejected' and not reason:
+            raise serializers.ValidationError({
+                'decision_reason': 'A clear reason is required when rejecting an application.'
+            })
+        return attrs
