@@ -66,3 +66,25 @@ class YouthProfileSerializer(serializers.ModelSerializer):
 
     
     
+
+
+from .models import YouthDocument
+
+
+class YouthDocumentSerializer(serializers.ModelSerializer):
+    file_url = serializers.FileField(source='file', read_only=True)
+
+    class Meta:
+        model = YouthDocument
+        fields = ['id', 'document_type', 'title', 'file', 'file_url', 'uploaded_at']
+        read_only_fields = ['id', 'file_url', 'uploaded_at']
+
+    def validate_file(self, value):
+        allowed = {'.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png'}
+        import os
+        extension = os.path.splitext(value.name)[1].lower()
+        if extension not in allowed:
+            raise serializers.ValidationError('Upload a PDF, Word document, JPG or PNG file.')
+        if value.size > 10 * 1024 * 1024:
+            raise serializers.ValidationError('Each document must be 10 MB or smaller.')
+        return value
