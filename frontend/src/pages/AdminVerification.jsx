@@ -263,58 +263,7 @@ export default function AdminVerification() {
         )}
       </section>
 
-      <section className="dashboard-panel">
-        <div className="panel-heading">
-          <div>
-            <h2>Application oversight</h2>
-            <p>Monitor decisions made by opportunity publishers. Administrators can review records but cannot change publisher selections.</p>
-          </div>
-        </div>
-        {applicationReviewError && <p className="form-feedback">{applicationReviewError}</p>}
-        {!applicationReviewError && applicationReviews.length === 0 && (
-          <p className="empty-state empty-state--small">No applications have been submitted.</p>
-        )}
-        {applicationReviews.map((application) => {
-          const scoreFields = [
-            application.eligibility_score,
-            application.skills_score,
-            application.motivation_score,
-            application.experience_score,
-            application.completeness_score,
-          ]
-          const hasScore = scoreFields.some((score) => score !== null && score !== undefined)
-          const totalScore = scoreFields.reduce((sum, score) => sum + (Number(score) || 0), 0)
-          return (
-            <article key={application.id} className="admin-review-row">
-              <div>
-                <strong>{application.applicant_name} · {application.opportunity_title}</strong>
-                <span>{application.applicant_email}</span>
-                <span>Status: {titleCase(application.status)}</span>
-                <span>Assessment: {hasScore ? `${totalScore}/100` : 'Not yet scored'}</span>
-                <span>Reviewed by: {application.reviewed_by_email || 'Not yet reviewed'}</span>
-                {application.review_notes && <span>Reviewer comments: {application.review_notes}</span>}
-                {application.decision_reason && <span>Decision reason: {application.decision_reason}</span>}
-                {application.review_history?.length > 0 && (
-                  <details>
-                    <summary>Decision history ({application.review_history.length})</summary>
-                    {application.review_history.map((review, index) => (
-                      <div key={`${application.id}-review-${index}`}>
-                        <span>{titleCase(review.status)} · {formatDate(review.reviewed_at)}</span>
-                        <span>Reviewer: {review.reviewer_email || 'Account unavailable'}</span>
-                        {review.decision_reason && <span>Reason: {review.decision_reason}</span>}
-                        {review.review_notes && <span>Comments: {review.review_notes}</span>}
-                      </div>
-                    ))}
-                  </details>
-                )}
-                {application.cv && <a href={application.cv} target="_blank" rel="noreferrer">View CV</a>}
-                {application.supporting_document && <a href={application.supporting_document} target="_blank" rel="noreferrer">View supporting document</a>}
-              </div>
-              <span>{formatDate(application.updated_at)}</span>
-            </article>
-          )
-        })}
-      </section>
+      
 
       <section className="dashboard-panel">
         <div className="panel-heading"><div><h2>Application eligibility checks</h2><p>Check the opportunity's published eligibility criteria and the applicant's documents. You do not select the successful applicant.</p></div></div>
