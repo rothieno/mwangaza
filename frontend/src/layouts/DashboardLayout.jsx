@@ -33,6 +33,11 @@ export default function DashboardLayout() {
     return () => window.removeEventListener('mwangaza-notifications-updated', refreshUnreadCount)
   }, [refreshUnreadCount])
 
+  const signOut = () => {
+    logout()
+    setOpen(false)
+  }
+
   return (
     <div className="dashboard-shell">
       <aside className={`dashboard-sidebar ${open ? 'is-open' : ''}`}>
@@ -63,26 +68,22 @@ export default function DashboardLayout() {
               </NavLink>
             </>
           )}
-          {(user?.is_staff ||
-  ['individual', 'organization'].includes(user?.role)) && (
-  <NavLink to="/payments" onClick={() => setOpen(false)}>
-    <WalletCards size={19} /> Payments
-  </NavLink>
-)}
-          {user?.is_staff && (
-            <NavLink to="/dashboard/admin" onClick={() => setOpen(false)}>
-              <ShieldCheck size={19} /> Verification
+          {user?.is_staff ? (
+            <>
+              <NavLink to="/dashboard/admin" onClick={() => setOpen(false)}>
+                <ShieldCheck size={19} /> Verification
+              </NavLink>
+              <NavLink to="/dashboard/admin" onClick={() => setOpen(false)}>
+                <WalletCards size={19} /> Payments review
+              </NavLink>
+            </>
+          ) : ['individual', 'organization'].includes(user?.role) && (
+            <NavLink to="/payments" onClick={() => setOpen(false)}>
+              <WalletCards size={19} /> Payments
             </NavLink>
           )}
         </nav>
-        <button
-          className="dashboard-sidebar__logout"
-          type="button"
-          onClick={() => {
-            logout()
-            setOpen(false)
-          }}
-        >
+        <button className="dashboard-sidebar__logout" type="button" onClick={signOut}>
           <LogOut size={18} /> Sign out
         </button>
       </aside>
@@ -92,6 +93,9 @@ export default function DashboardLayout() {
             <Menu />
           </button>
           <span>Account workspace</span>
+          <button className="dashboard-topbar__logout" type="button" onClick={signOut}>
+            <LogOut size={17} /> Sign out
+          </button>
         </div>
         <Outlet />
       </div>
