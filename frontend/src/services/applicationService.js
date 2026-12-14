@@ -6,8 +6,8 @@ export const applyForOpportunity = (payload) =>
   api.post('/applications/applications/', payload)
 export const getPublisherApplications = () =>
   api.get('/applications/publisher/')
-export const updateApplicationStatus = (id, status) =>
-  api.patch(`/applications/${id}/status/`, { status })
+export const updateApplicationStatus = (id, payload) =>
+  api.patch(`/applications/${id}/status/`, typeof payload === 'string' ? { status: payload } : payload)
 export const getSavedOpportunities = () => api.get('/applications/saved/')
 export const saveOpportunity = (opportunity) =>
   api.post('/applications/saved/', { opportunity })
