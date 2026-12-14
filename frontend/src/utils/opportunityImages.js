@@ -35,7 +35,7 @@ export function getOpportunityImage(opportunity = {}) {
 }
 
 export function getOpportunityTitle(opportunity) {
-  return (opportunity.title || '').replace(/^\\[DEMO\\]\\s*/i, '')
+  return (opportunity.title || '').replace(/^\[DEMO\]\s*/i, '')
 }
 
 export function getOpportunityPublisher(opportunity) {
