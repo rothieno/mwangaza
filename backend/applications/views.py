@@ -107,7 +107,15 @@ class ApplicationStatusUpdateView(generics.UpdateAPIView):
             create_notification(
                 updated_application.applicant,
                 "Application status updated",
-                f"Your application for {updated_application.opportunity.title} is now {updated_application.get_status_display().lower()}.",
+                (
+                    f"Your application for {updated_application.opportunity.title} is now "
+                    f"{updated_application.get_status_display().lower()}."
+                    + (
+                        f" Reason: {updated_application.decision_reason}"
+                        if updated_application.status == 'rejected' and updated_application.decision_reason
+                        else ""
+                    )
+                ),
                 "/dashboard",
             )
 
