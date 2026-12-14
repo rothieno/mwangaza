@@ -114,6 +114,11 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
             'reviewed_at',
             'reviewed_by_email',
             'review_history',
+            'eligibility_report',
+            'eligibility_report_notes',
+            'eligibility_passed',
+            'eligibility_reviewed_at',
+            'eligibility_reviewed_by',
         ]
 
     def get_applicant_name(self, obj):
@@ -158,6 +163,19 @@ class SavedOpportunitySerializer(serializers.ModelSerializer):
         return attrs
 
 
+class AdminEligibilityReviewSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Application
+        fields = ['eligibility_report', 'eligibility_report_notes', 'eligibility_passed']
+
+    def validate_eligibility_report(self, value):
+        if not isinstance(value, dict) or not value:
+            raise serializers.ValidationError('Complete the opportunity-specific eligibility checklist.')
+        if not all(isinstance(item, bool) for item in value.values()):
+            raise serializers.ValidationError('Each eligibility requirement must be marked met or not met.')
+        return value
+
+
 class ApplicationStatusSerializer(serializers.ModelSerializer):
     status = serializers.ChoiceField(
         choices=[
@@ -188,6 +206,8 @@ class ApplicationStatusSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
+        if self.instance and attrs.get('status') in ['accepted', 'rejected', 'shortlisted'] and self.instance.eligibility_reviewed_at is None:
+            raise serializers.ValidationError({'status': 'The administrator must complete the eligibility review before a publisher decision.'})
         status = attrs.get('status', self.instance.status if self.instance else None)
         reason = attrs.get('decision_reason', '').strip()
         if status in ['rejected', 'additional_info_required'] and not reason:
