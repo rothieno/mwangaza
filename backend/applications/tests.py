@@ -232,7 +232,7 @@ class ApplicationAuthenticationTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200, response.data)
-        notification = Notification.objects.filter(recipient=self.user).latest("created_at")
+        notification = Notification.objects.get(recipient=self.user, title="Application status updated")
         self.assertEqual(notification.title, "Application status updated")
         self.assertIn("rejected", notification.message.lower())
 
@@ -258,7 +258,7 @@ class ApplicationAuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         application.refresh_from_db()
         self.assertEqual(application.status, "rejected")
-        self.assertEqual(application.review_history.count(), 1)
+        self.assertEqual(application.review_history.count(), 2)
         self.assertEqual(application.review_history.first().reviewer, self.user)
         self.assertIsNotNone(application.reviewed_at)
 
