@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.utils import timezone
+import re
 
 from .models import Application, ApplicationReview, SavedOpportunity
 
@@ -65,11 +66,6 @@ class ApplicationReviewSerializer(serializers.ModelSerializer):
         model = ApplicationReview
         fields = [
             'status',
-            'eligibility_score',
-            'skills_score',
-            'motivation_score',
-            'experience_score',
-            'completeness_score',
             'review_notes',
             'decision_reason',
             'reviewer_email',
@@ -90,6 +86,7 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
     opportunity_eligibility = serializers.CharField(source='opportunity.eligibility', read_only=True)
     opportunity_required_qualifications = serializers.CharField(source='opportunity.required_qualifications', read_only=True)
     reviewed_by_email = serializers.EmailField(source='reviewed_by.email', read_only=True, default=None)
+    applicant_documents = serializers.SerializerMethodField()
     review_history = ApplicationReviewSerializer(many=True, read_only=True)
 
     class Meta:
@@ -123,7 +120,17 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
             'eligibility_passed',
             'eligibility_reviewed_at',
             'eligibility_reviewed_by',
+            'applicant_documents',
         ]
+
+    def get_applicant_documents(self, obj):
+        profile = getattr(obj.applicant, 'youth_profile', None)
+        if not profile:
+            return []
+        documents = []
+        if profile.cv:
+            documents.append({'label': 'CV', 'url': profile.cv.url, 'document_type': 'cv'})
+        return documents
 
     def get_applicant_name(self, obj):
         name = f"{obj.applicant.first_name} {obj.applicant.last_name}".strip()
@@ -172,29 +179,23 @@ class AdminEligibilityReviewSerializer(serializers.ModelSerializer):
         model = Application
         fields = ['eligibility_report', 'eligibility_report_notes', 'eligibility_passed']
 
-    def validate_eligibility_report(self, value):
-        if not isinstance(value, dict) or not value:
-            raise serializers.ValidationError('Complete the opportunity-specific eligibility checklist.')
-        if not all(isinstance(item, bool) for item in value.values()):
-            raise serializers.ValidationError('Each eligibility requirement must be marked met or not met.')
-        return value
+    def validate(self, attrs):
+        report = attrs.get('eligibility_report', self.instance.eligibility_report if self.instance else {})
+        if not isinstance(report, dict) or not report or not all(isinstance(item, bool) for item in report.values()):
+            raise serializers.ValidationError({'eligibility_report': 'Complete every opportunity-specific eligibility check.'})
+        if attrs.get('eligibility_passed', all(report.values())) != all(report.values()):
+            raise serializers.ValidationError({'eligibility_passed': 'The eligibility result must match the checklist.'})
+        attrs['eligibility_passed'] = all(report.values())
+        return attrs
 
 
 class ApplicationStatusSerializer(serializers.ModelSerializer):
     status = serializers.ChoiceField(
         choices=[
-            ('under_review', 'Under Review'),
-            ('shortlisted', 'Shortlisted'),
-            ('additional_info_required', 'Additional information required'),
             ('rejected', 'Rejected'),
             ('accepted', 'Accepted'),
         ]
     )
-    eligibility_score = serializers.IntegerField(min_value=0, max_value=25, required=False, allow_null=True)
-    skills_score = serializers.IntegerField(min_value=0, max_value=25, required=False, allow_null=True)
-    motivation_score = serializers.IntegerField(min_value=0, max_value=20, required=False, allow_null=True)
-    experience_score = serializers.IntegerField(min_value=0, max_value=15, required=False, allow_null=True)
-    completeness_score = serializers.IntegerField(min_value=0, max_value=15, required=False, allow_null=True)
 
     class Meta:
         model = Application
@@ -210,7 +211,7 @@ class ApplicationStatusSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
-        if self.instance and attrs.get('status') in ['accepted', 'rejected', 'shortlisted'] and self.instance.eligibility_reviewed_at is None:
+        if self.instance and attrs.get('status') in ['accepted', 'rejected'] and self.instance.eligibility_reviewed_at is None:
             raise serializers.ValidationError({'status': 'The administrator must complete the eligibility review before a publisher decision.'})
         status = attrs.get('status', self.instance.status if self.instance else None)
         if self.instance and status == 'accepted' and self.instance.eligibility_passed is not True:
