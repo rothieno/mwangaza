@@ -10,6 +10,7 @@ class Application(models.Model):
         ('submitted', 'Submitted'),
         ('under_review', 'Under Review'),
         ('shortlisted', 'Shortlisted'),
+        ('additional_info_required', 'Additional information required'),
         ('rejected', 'Rejected'),
         ('accepted', 'Accepted'),
         ('withdrawn', 'Withdrawn'),
@@ -40,6 +41,22 @@ class Application(models.Model):
         choices=STATUS_CHOICES,
         default='submitted'
     )
+
+    eligibility_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    skills_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    motivation_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    experience_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    completeness_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    review_notes = models.TextField(blank=True)
+    decision_reason = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_applications',
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
 
     applied_at = models.DateTimeField(auto_now_add=True)
 
