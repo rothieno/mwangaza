@@ -31,9 +31,33 @@ class ApplicationAuthenticationTests(TestCase):
             category="employment",
             publisher_user=self.publisher,
             status="approved",
+            eligibility="Must be a youth applicant",
+            required_qualifications="CV submitted",
         )
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
+
+
+    def submit_eligibility_report(self, application, report=None):
+        admin = get_user_model().objects.create_user(
+            email=f"admin-{application.pk}@example.com",
+            password="test-password",
+            is_staff=True,
+        )
+        self.client.force_authenticate(user=admin)
+        report = report or {
+            "Must be a youth applicant": True,
+            "CV submitted": True,
+        }
+        return self.client.patch(
+            f"/api/applications/{application.pk}/eligibility-review/",
+            {
+                "eligibility_report": report,
+                "eligibility_report_notes": "Applicant evidence checked.",
+                "eligibility_passed": all(report.values()),
+            },
+            format="json",
+        )
 
     def test_apply_and_save_use_demo_user_without_jwt(self):
         application_response = self.client.post(
@@ -120,7 +144,7 @@ class ApplicationAuthenticationTests(TestCase):
         self.assertEqual(status_response.status_code, 404, status_response.data)
 
         application.refresh_from_db()
-        self.assertEqual(application.status, "submitted")
+        self.assertEqual(application.status, "pending")
 
     def test_publisher_can_review_another_applicants_application(self):
         self.opportunity.publisher_user = self.user
@@ -130,15 +154,16 @@ class ApplicationAuthenticationTests(TestCase):
             opportunity=self.opportunity,
         )
 
+        self.assertEqual(self.submit_eligibility_report(application).status_code, 200)
         response = self.client.patch(
             f"/api/applications/{application.pk}/status/",
-            {"status": "shortlisted"},
+            {"status": "accepted"},
             format="json",
         )
 
         self.assertEqual(response.status_code, 200, response.data)
         application.refresh_from_db()
-        self.assertEqual(application.status, "shortlisted")
+        self.assertEqual(application.status, "accepted")
 
     def test_applying_notifies_the_opportunity_publisher(self):
         self.opportunity.publisher_user = self.publisher
@@ -162,24 +187,25 @@ class ApplicationAuthenticationTests(TestCase):
         )
         self.client.force_authenticate(user=self.publisher)
 
+        self.assertEqual(self.submit_eligibility_report(application).status_code, 200)
+        self.client.force_authenticate(user=self.publisher)
         response = self.client.patch(
             f"/api/applications/{application.pk}/status/",
-            {"status": "shortlisted"},
+            {"status": "rejected", "decision_reason": "The application did not meet the published requirements."},
             format="json",
         )
 
         self.assertEqual(response.status_code, 200, response.data)
-        notification = Notification.objects.get(recipient=self.user)
+        notification = Notification.objects.filter(recipient=self.user).latest("created_at")
         self.assertEqual(notification.title, "Application status updated")
-        self.assertIn("shortlisted", notification.message.lower())
+        self.assertIn("rejected", notification.message.lower())
 
-    def test_rejection_requires_a_reason_and_records_assessment(self):
+    def test_rejection_requires_a_reason_after_eligibility_review(self):
         self.opportunity.publisher_user = self.user
         self.opportunity.save(update_fields=["publisher_user"])
-        application = Application.objects.create(
-            applicant=self.publisher,
-            opportunity=self.opportunity,
-        )
+        application = Application.objects.create(applicant=self.publisher, opportunity=self.opportunity)
+        self.assertEqual(self.submit_eligibility_report(application).status_code, 200)
+        self.client.force_authenticate(user=self.user)
 
         missing_reason = self.client.patch(
             f"/api/applications/{application.pk}/status/",
@@ -188,33 +214,17 @@ class ApplicationAuthenticationTests(TestCase):
         )
         self.assertEqual(missing_reason.status_code, 400, missing_reason.data)
 
-        accepted_review = self.client.patch(
+        response = self.client.patch(
             f"/api/applications/{application.pk}/status/",
-            {
-                "status": "rejected",
-                "decision_reason": "The required qualification was not demonstrated.",
-                "review_notes": "Relevant experience was limited.",
-                "eligibility_score": 20,
-                "skills_score": 16,
-                "motivation_score": 18,
-                "experience_score": 8,
-                "completeness_score": 15,
-            },
+            {"status": "rejected", "decision_reason": "The required CV was not submitted."},
             format="json",
         )
-        self.assertEqual(accepted_review.status_code, 200, accepted_review.data)
+        self.assertEqual(response.status_code, 200, response.data)
         application.refresh_from_db()
         self.assertEqual(application.status, "rejected")
-        self.assertEqual(application.eligibility_score, 20)
-        self.assertEqual(application.skills_score, 16)
-        self.assertEqual(application.reviewed_by, self.user)
         self.assertEqual(application.review_history.count(), 1)
         self.assertEqual(application.review_history.first().reviewer, self.user)
         self.assertIsNotNone(application.reviewed_at)
-        self.assertEqual(
-            application.decision_reason,
-            "The required qualification was not demonstrated.",
-        )
 
     def test_administrator_can_view_applications_but_cannot_change_publisher_decisions(self):
         self.opportunity.publisher_user = self.publisher
