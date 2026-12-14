@@ -253,7 +253,7 @@ class ApplicationAuthenticationTests(TestCase):
         )
         self.assertEqual(update_response.status_code, 403, update_response.data)
         application.refresh_from_db()
-        self.assertEqual(application.status, "submitted")
+        self.assertEqual(application.status, "pending")
 
     def test_saved_opportunity_can_be_removed_without_jwt(self):
         saved = SavedOpportunity.objects.create(
