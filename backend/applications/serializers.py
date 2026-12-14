@@ -185,6 +185,13 @@ class AdminEligibilityReviewSerializer(serializers.ModelSerializer):
         report = attrs.get('eligibility_report', self.instance.eligibility_report if self.instance else {})
         if not isinstance(report, dict) or not report or not all(isinstance(item, bool) for item in report.values()):
             raise serializers.ValidationError({'eligibility_report': 'Complete every opportunity-specific eligibility check.'})
+        opportunity = self.instance.opportunity
+        criteria_text = '\\n'.join(filter(None, [opportunity.eligibility, opportunity.required_qualifications]))
+        expected = [part.strip() for part in re.split(r'\\n|[;•]', criteria_text) if part.strip()]
+        if not expected:
+            expected = ['CV or relevant profile document submitted', 'Required supporting documents attached']
+        if set(report) != set(expected):
+            raise serializers.ValidationError({'eligibility_report': 'The checklist must cover every published eligibility requirement exactly.'})
         if attrs.get('eligibility_passed', all(report.values())) != all(report.values()):
             raise serializers.ValidationError({'eligibility_passed': 'The eligibility result must match the checklist.'})
         attrs['eligibility_passed'] = all(report.values())
@@ -201,16 +208,7 @@ class ApplicationStatusSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Application
-        fields = [
-            'status',
-            'eligibility_score',
-            'skills_score',
-            'motivation_score',
-            'experience_score',
-            'completeness_score',
-            'review_notes',
-            'decision_reason',
-        ]
+        fields = ['status', 'decision_reason']
 
     def validate(self, attrs):
         if self.instance and attrs.get('status') in ['accepted', 'rejected'] and self.instance.eligibility_reviewed_at is None:
@@ -219,7 +217,7 @@ class ApplicationStatusSerializer(serializers.ModelSerializer):
         if self.instance and status == 'accepted' and self.instance.eligibility_passed is not True:
             raise serializers.ValidationError({'status': 'The administrator has not confirmed that all eligibility requirements are met.'})
         reason = attrs.get('decision_reason', '').strip()
-        if status in ['rejected', 'additional_info_required'] and not reason:
+        if status == 'rejected' and not reason:
             raise serializers.ValidationError({
                 'decision_reason': 'An applicant-facing explanation is required for this decision.'
             })
