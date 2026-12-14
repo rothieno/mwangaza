@@ -115,7 +115,7 @@ export default function UserDashboard() {
           {data.applications.length ? (
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Opportunity</th><th>Status</th><th>Applied</th></tr></thead>
+                <thead><tr><th>Opportunity</th><th>Status</th><th>Feedback</th><th>Applied</th></tr></thead>
                 <tbody>
                   {data.applications.map((application) => (
                     <tr key={application.id}>
@@ -125,6 +125,7 @@ export default function UserDashboard() {
                         </Link>
                       </td>
                       <td><span className={`status status--${application.status}`}>{titleCase(application.status)}</span></td>
+                      <td>{application.decision_reason || '—'}</td>
                       <td>{formatDate(application.applied_at)}</td>
                     </tr>
                   ))}
