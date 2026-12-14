@@ -634,3 +634,98 @@ td select { border: 1px solid var(--line); border-radius: 6px; padding: 7px; bac
     margin: -23px -23px 20px;
   }
 }
+
+
+.application-review-list {
+  display: grid;
+  gap: 16px;
+}
+.application-review-card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+}
+.application-review-card__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.application-review-card__heading > div,
+.application-review-card__documents {
+  display: grid;
+  gap: 5px;
+}
+.application-review-card__heading span,
+.application-review-card small {
+  color: var(--muted);
+  font-size: .88rem;
+}
+.application-review-card__letter {
+  margin: 16px 0 8px;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+.application-review-card__documents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 12px 0;
+}
+.application-review-card__documents a,
+.application-review-card a {
+  color: var(--forest);
+  font-weight: 600;
+}
+.application-review-card__details {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.application-review-card__details summary {
+  color: var(--forest);
+  font-weight: 700;
+  cursor: pointer;
+}
+.application-assessment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.application-assessment-grid label,
+.application-review-card__details > label {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.application-assessment-grid input,
+.application-review-card__details input,
+.application-review-card__details select,
+.application-review-card__details textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+.application-assessment-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  grid-column: 1 / -1;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--forest);
+}
+@media (max-width: 640px) {
+  .application-review-card { padding: 15px; }
+  .application-assessment-grid { grid-template-columns: 1fr; }
+  .application-review-card__heading { flex-direction: column; }
+}
