@@ -73,7 +73,7 @@ export default function DashboardLayout() {
               <NavLink to="/dashboard/admin" onClick={() => setOpen(false)}>
                 <ShieldCheck size={19} /> Verification
               </NavLink>
-              <NavLink to="/dashboard/admin" onClick={() => setOpen(false)}>
+              <NavLink to="/dashboard/admin/payments" onClick={() => setOpen(false)}>
                 <WalletCards size={19} /> Payments review
               </NavLink>
             </>
