@@ -1,4 +1,3 @@
-
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { getAuthorizedOrganizations } from './services/organizationService'
@@ -12,6 +11,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Opportunities from './pages/Opportunities'
 import OpportunityDetails from './pages/OpportunityDetails'
+import SkillsDevelopment from './pages/SkillsDevelopment'
 import UserDashboard from './pages/UserDashboard'
 import OrganizationDashboard from './pages/OrganizationDashboard'
 import Payments from './pages/Payments'
@@ -96,14 +96,15 @@ function App() {
         <Route path="register" element={<Register />} />
         <Route path="opportunities" element={<Opportunities />} />
         <Route path="opportunities/:id" element={<OpportunityDetails />} />
+        <Route path="skills" element={<SkillsDevelopment />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
-  <Route path="payments" element={<DashboardLayout />}>
-    <Route index element={<Payments />} />
-  </Route>
+        <Route path="payments" element={<DashboardLayout />}>
+          <Route index element={<Payments />} />
+        </Route>
 
-  <Route path="dashboard" element={<DashboardLayout />}>
+        <Route path="dashboard" element={<DashboardLayout />}>
           <Route index element={<DashboardIndex />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="organization" element={<OrganizationDashboard />} />
