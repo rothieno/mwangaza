@@ -166,6 +166,41 @@ class ApplicationAuthenticationTests(TestCase):
         application.refresh_from_db()
         self.assertEqual(application.status, "accepted")
 
+    def test_publisher_cannot_decide_before_admin_eligibility_report(self):
+        self.opportunity.publisher_user = self.user
+        self.opportunity.save(update_fields=["publisher_user"])
+        application = Application.objects.create(applicant=self.publisher, opportunity=self.opportunity)
+        response = self.client.patch(
+            f"/api/applications/{application.pk}/status/",
+            {"status": "accepted"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400, response.data)
+        application.refresh_from_db()
+        self.assertEqual(application.status, "pending")
+
+    def test_admin_eligibility_report_notifies_publisher_and_keeps_application_pending(self):
+        application = Application.objects.create(applicant=self.user, opportunity=self.opportunity)
+        response = self.submit_eligibility_report(application)
+        self.assertEqual(response.status_code, 200, response.data)
+        application.refresh_from_db()
+        self.assertEqual(application.status, "pending")
+        self.assertTrue(application.eligibility_passed)
+        self.assertIsNotNone(application.eligibility_reviewed_at)
+        publisher_notice = Notification.objects.get(
+            recipient=self.publisher,
+            title="Eligibility review completed",
+        )
+        self.assertIn(self.opportunity.title, publisher_notice.message)
+
+    def test_admin_cannot_submit_a_partial_eligibility_checklist(self):
+        application = Application.objects.create(applicant=self.user, opportunity=self.opportunity)
+        response = self.submit_eligibility_report(
+            application,
+            {"Must be a youth applicant": True},
+        )
+        self.assertEqual(response.status_code, 400, response.data)
+
     def test_applying_notifies_the_opportunity_publisher(self):
         self.opportunity.publisher_user = self.publisher
         self.opportunity.save(update_fields=["publisher_user"])
