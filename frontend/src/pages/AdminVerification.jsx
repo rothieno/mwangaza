@@ -338,6 +338,19 @@ export default function AdminVerification() {
                 <span>Reviewed by: {application.reviewed_by_email || 'Not yet reviewed'}</span>
                 {application.review_notes && <span>Reviewer comments: {application.review_notes}</span>}
                 {application.decision_reason && <span>Decision reason: {application.decision_reason}</span>}
+                {application.review_history?.length > 0 && (
+                  <details>
+                    <summary>Decision history ({application.review_history.length})</summary>
+                    {application.review_history.map((review, index) => (
+                      <div key={`${application.id}-review-${index}`}>
+                        <span>{titleCase(review.status)} · {formatDate(review.reviewed_at)}</span>
+                        <span>Reviewer: {review.reviewer_email || 'Account unavailable'}</span>
+                        {review.decision_reason && <span>Reason: {review.decision_reason}</span>}
+                        {review.review_notes && <span>Comments: {review.review_notes}</span>}
+                      </div>
+                    ))}
+                  </details>
+                )}
                 {application.cv && <a href={application.cv} target="_blank" rel="noreferrer">View CV</a>}
                 {application.supporting_document && <a href={application.supporting_document} target="_blank" rel="noreferrer">View supporting document</a>}
               </div>
