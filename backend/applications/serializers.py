@@ -16,6 +16,8 @@ class ApplicationSerializer(serializers.ModelSerializer):
             'id',
             'opportunity',
             'opportunity_title',
+            'opportunity_eligibility',
+            'opportunity_required_qualifications',
             'cover_letter',
             'cv',
             'supporting_document',
@@ -87,6 +89,8 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
         source='opportunity.title',
         read_only=True,
     )
+    opportunity_eligibility = serializers.CharField(source='opportunity.eligibility', read_only=True)
+    opportunity_required_qualifications = serializers.CharField(source='opportunity.required_qualifications', read_only=True)
     reviewed_by_email = serializers.EmailField(source='reviewed_by.email', read_only=True, default=None)
     review_history = ApplicationReviewSerializer(many=True, read_only=True)
 
@@ -209,6 +213,8 @@ class ApplicationStatusSerializer(serializers.ModelSerializer):
         if self.instance and attrs.get('status') in ['accepted', 'rejected', 'shortlisted'] and self.instance.eligibility_reviewed_at is None:
             raise serializers.ValidationError({'status': 'The administrator must complete the eligibility review before a publisher decision.'})
         status = attrs.get('status', self.instance.status if self.instance else None)
+        if self.instance and status == 'accepted' and self.instance.eligibility_passed is not True:
+            raise serializers.ValidationError({'status': 'The administrator has not confirmed that all eligibility requirements are met.'})
         reason = attrs.get('decision_reason', '').strip()
         if status in ['rejected', 'additional_info_required'] and not reason:
             raise serializers.ValidationError({
