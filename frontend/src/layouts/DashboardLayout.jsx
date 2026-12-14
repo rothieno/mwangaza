@@ -70,7 +70,7 @@ export default function DashboardLayout() {
           )}
           {user?.is_staff ? (
             <>
-              <NavLink to="/dashboard/admin" onClick={() => setOpen(false)}>
+              <NavLink end to="/dashboard/admin" onClick={() => setOpen(false)}>
                 <ShieldCheck size={19} /> Verification
               </NavLink>
               <NavLink to="/dashboard/admin/payments" onClick={() => setOpen(false)}>
