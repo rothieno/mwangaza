@@ -72,7 +72,7 @@ export default function SkillsDevelopment() {
           </div>
           <div className="skills-hero__image">
             <img
-              src="https://images.pexels.com/photos/6140697/pexels-photo-6140697.jpeg?auto=compress&cs=tinysrgb&w=1200"
+              src="https://images.pexels.com/photos/5940713/pexels-photo-5940713.jpeg?auto=compress&cs=tinysrgb&w=1400"
               alt="Young adults learning and collaborating around a laptop"
               loading="lazy"
             />
@@ -113,7 +113,7 @@ export default function SkillsDevelopment() {
         <div className="container skills-feature-grid">
           <div className="skills-feature-grid__image">
             <img
-              src="https://images.pexels.com/photos/7710111/pexels-photo-7710111.jpeg?auto=compress&cs=tinysrgb&w=1200"
+              src="https://images.pexels.com/photos/6140697/pexels-photo-6140697.jpeg?auto=compress&cs=tinysrgb&w=1200"
               alt="Young professionals sharing ideas during a team workshop"
               loading="lazy"
             />
@@ -176,11 +176,11 @@ export default function SkillsDevelopment() {
               <figcaption>Peer learning and digital confidence</figcaption>
             </figure>
             <figure>
-              <img src="https://images.pexels.com/photos/34046709/pexels-photo-34046709.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A diverse team taking part in a business training workshop" loading="lazy" />
+              <img src="https://images.pexels.com/photos/5965540/pexels-photo-5965540.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A diverse team taking part in a business training workshop" loading="lazy" />
               <figcaption>Practical workshops and teamwork</figcaption>
             </figure>
             <figure>
-              <img src="https://images.pexels.com/photos/37553271/pexels-photo-37553271.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A young professional working on a laptop in a Kigali office" loading="lazy" />
+              <img src="https://images.pexels.com/photos/9432945/pexels-photo-9432945.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A young professional working on a laptop in a Kigali office" loading="lazy" />
               <figcaption>Taking new skills into the workplace</figcaption>
             </figure>
           </div>
