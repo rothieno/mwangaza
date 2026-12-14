@@ -65,7 +65,12 @@ export default function OrganizationDashboard() {
       const authorizedOrganizations = organizationResponse.data.results || organizationResponse.data
       setOrganizations(authorizedOrganizations)
       setSelectedOrganizationId((current) => current || String(authorizedOrganizations[0]?.id || ''))
-      setMemberships(membershipResponse.data.results || membershipResponse.data)
+      const organizationMemberships = membershipResponse.data.results || membershipResponse.data
+      setMemberships(organizationMemberships)
+      const ownedOrganizations = authorizedOrganizations.filter((organization) =>
+        organizationMemberships.some((membership) => membership.organization === organization.id && membership.role === 'owner'),
+      )
+      setSelectedOrganizationId(String(ownedOrganizations[0]?.id || ''))
     } catch (requestError) {
       setError(requestError.userMessage)
     } finally {
@@ -149,7 +154,10 @@ export default function OrganizationDashboard() {
     }
   }
 
-  const isOrganizationOwner = memberships.some((item) => item.role === 'owner')
+  const ownedOrganizations = organizations.filter((organization) =>
+    memberships.some((membership) => membership.organization === organization.id && membership.role === 'owner'),
+  )
+  const isOrganizationOwner = ownedOrganizations.length > 0
 
   const changeStatus = async (id, status) => {
     try {
@@ -242,7 +250,7 @@ export default function OrganizationDashboard() {
         </div>
         <form className="dashboard-form" onSubmit={editingId ? saveOpportunity : submit}>
           <label>Title<input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
-          <label>Organization<select disabled={Boolean(editingId)} value={form.organization} onChange={(event) => setForm({ ...form, organization: event.target.value })}><option value="">Individual publisher / none</option>{organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}</select></label>
+          <label>Organization<select disabled={Boolean(editingId)} value={form.organization} onChange={(event) => setForm({ ...form, organization: event.target.value })}><option value="">Individual publisher / none</option>{ownedOrganizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}</select></label>
           <label>Category<select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
             <option value="employment">Employment</option><option value="internship">Internship</option>
             <option value="attachment">Attachment</option>
@@ -293,7 +301,7 @@ export default function OrganizationDashboard() {
             <Users />
           </div>
           <form className="dashboard-form" onSubmit={inviteMember}>
-            {organizations.length > 1 && <label>Organization
+            {ownedOrganizations.length > 1 && <label>Organization
               <select value={selectedOrganizationId} onChange={(event) => setSelectedOrganizationId(event.target.value)}>
                 {organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
               </select>
