@@ -102,6 +102,7 @@ export default function SkillsDevelopment() {
           <div className="skills-pathway-grid">
             {pathways.map(({ icon: Icon, title, description, topics, category, image, imageAlt }) => (
               <article className="skills-pathway-card" key={title}>
+                <img className="skills-pathway-card__image" src={image} alt={imageAlt} loading="lazy" />
                 <span className="skills-pathway-card__icon"><Icon size={25} /></span>
                 <h3>{title}</h3>
                 <p>{description}</p>
