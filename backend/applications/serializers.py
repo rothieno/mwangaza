@@ -66,6 +66,7 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
         source='opportunity.title',
         read_only=True,
     )
+    reviewed_by_email = serializers.EmailField(source='reviewed_by.email', read_only=True, default=None)
 
     class Meta:
         model = Application
@@ -89,6 +90,7 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
             'review_notes',
             'decision_reason',
             'reviewed_at',
+            'reviewed_by_email',
         ]
 
     def get_applicant_name(self, obj):
