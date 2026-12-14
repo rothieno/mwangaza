@@ -163,6 +163,30 @@ export default function SkillsDevelopment() {
         </div>
       </section>
 
+      <section className="section section--ivory">
+        <div className="container">
+          <div className="section-heading section-heading--center">
+            <span className="eyebrow eyebrow--green">Learning in action</span>
+            <h2>Different ways to build confidence</h2>
+            <p>Learn with peers, practise in a team and connect your skills to real work.</p>
+          </div>
+          <div className="skills-photo-grid">
+            <figure>
+              <img src="https://images.pexels.com/photos/6457572/pexels-photo-6457572.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Young adults studying together with a laptop" loading="lazy" />
+              <figcaption>Peer learning and digital confidence</figcaption>
+            </figure>
+            <figure>
+              <img src="https://images.pexels.com/photos/34046709/pexels-photo-34046709.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A diverse team taking part in a business training workshop" loading="lazy" />
+              <figcaption>Practical workshops and teamwork</figcaption>
+            </figure>
+            <figure>
+              <img src="https://images.pexels.com/photos/37553271/pexels-photo-37553271.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A young professional working on a laptop in a Kigali office" loading="lazy" />
+              <figcaption>Taking new skills into the workplace</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
       <section className="skills-cta">
         <div className="container skills-cta__inner">
           <div>
