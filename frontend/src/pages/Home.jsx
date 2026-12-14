@@ -131,7 +131,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="skills" className="section">
+      <section className="section">
         <div className="container split-feature">
           <div className="split-feature__visual">
             <div className="split-feature__quote">
@@ -145,16 +145,16 @@ export default function Home() {
             <span className="eyebrow eyebrow--green">Skills for tomorrow</span>
             <h2>Grow beyond the opportunity</h2>
             <p>
-              Mwangaza brings opportunity discovery and skills development together, helping young people
-              prepare for meaningful work and long-term growth.
+              Explore practical learning directions, career readiness, mentorship and ways to
+              turn new knowledge into experience.
             </p>
             <ul className="check-list">
-              <li>Practical skills and career guidance</li>
-              <li>Mentorship from experienced professionals</li>
-              <li>Pathways for entrepreneurship and community leadership</li>
+              <li>Digital, professional and technical skills</li>
+              <li>Mentorship and practical learning pathways</li>
+              <li>Entrepreneurship and community leadership</li>
             </ul>
-            <Link className="button button--primary" to="/opportunities?category=training">
-              Explore skills programmes <ArrowRight size={17} />
+            <Link className="button button--primary" to="/skills">
+              Explore skills development <ArrowRight size={17} />
             </Link>
           </div>
         </div>
@@ -196,9 +196,6 @@ export default function Home() {
             Read our story <ArrowRight size={17} />
           </Link>
         </div>
-      </section>
-
-      <section className="section section--ivory">
       </section>
 
       <section className="cta-section">
