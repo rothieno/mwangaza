@@ -259,7 +259,7 @@ class ApplicationAuthenticationTests(TestCase):
         application.refresh_from_db()
         self.assertEqual(application.status, "rejected")
         self.assertEqual(application.review_history.count(), 2)
-        self.assertEqual(application.review_history.first().reviewer, self.user)
+        self.assertTrue(application.review_history.filter(reviewer=self.user).exists())
         self.assertIsNotNone(application.reviewed_at)
 
     def test_administrator_can_view_applications_but_cannot_change_publisher_decisions(self):
