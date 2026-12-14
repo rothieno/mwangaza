@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.utils import timezone
 
-from .models import Application, SavedOpportunity
+from .models import Application, ApplicationReview, SavedOpportunity
 
 
 class ApplicationSerializer(serializers.ModelSerializer):
@@ -58,6 +58,25 @@ class ApplicationSerializer(serializers.ModelSerializer):
         return opportunity
 
 
+class ApplicationReviewSerializer(serializers.ModelSerializer):
+    reviewer_email = serializers.EmailField(source='reviewer.email', read_only=True, default=None)
+
+    class Meta:
+        model = ApplicationReview
+        fields = [
+            'status',
+            'eligibility_score',
+            'skills_score',
+            'motivation_score',
+            'experience_score',
+            'completeness_score',
+            'review_notes',
+            'decision_reason',
+            'reviewer_email',
+            'reviewed_at',
+        ]
+
+
 class PublisherApplicationSerializer(serializers.ModelSerializer):
     applicant_name = serializers.SerializerMethodField()
     applicant_email = serializers.EmailField(
@@ -69,6 +88,7 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
         read_only=True,
     )
     reviewed_by_email = serializers.EmailField(source='reviewed_by.email', read_only=True, default=None)
+    review_history = ApplicationReviewSerializer(many=True, read_only=True)
 
     class Meta:
         model = Application
@@ -93,6 +113,7 @@ class PublisherApplicationSerializer(serializers.ModelSerializer):
             'decision_reason',
             'reviewed_at',
             'reviewed_by_email',
+            'review_history',
         ]
 
     def get_applicant_name(self, obj):
