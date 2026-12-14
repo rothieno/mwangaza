@@ -26,7 +26,7 @@ export default function Navbar() {
         <nav className={`navbar__links ${open ? 'is-open' : ''}`} aria-label="Main navigation">
           <NavLink to="/" onClick={close}>Home</NavLink>
           <NavLink to="/opportunities" onClick={close}>Explore opportunities</NavLink>
-          <a href="/#skills" onClick={close}>Skills development</a>
+          <NavLink to="/skills" onClick={close}>Skills development</NavLink>
           <NavLink to="/about" onClick={close}>About us</NavLink>
           {isAuthenticated ? (
             <>
