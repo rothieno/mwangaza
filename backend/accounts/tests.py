@@ -89,7 +89,9 @@ class AccountAuthenticationTests(TestCase):
 
         list_response = self.client.get('/api/accounts/documents/')
         self.assertEqual(list_response.status_code, 200, list_response.data)
-        self.assertEqual(len(list_response.data), 1)
+        # The API uses global pagination, so documents are returned in `results`.
+        self.assertEqual(list_response.data['count'], 1)
+        self.assertEqual(len(list_response.data['results']), 1)
 
         delete_response = self.client.delete(f'/api/accounts/documents/{document.pk}/')
         self.assertEqual(delete_response.status_code, 204)
