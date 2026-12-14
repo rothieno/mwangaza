@@ -11,20 +11,15 @@ import {
   getOrganizationVerifications,
 } from '../services/adminService'
 import { formatDate, titleCase } from '../utils/format'
-import { getAdminEligibilityApplications, saveAdminEligibilityReview } from '../services/applicationService'
 
 export default function AdminVerification() {
   const [organizations, setOrganizations] = useState([])
   const [individuals, setIndividuals] = useState([])
   const [opportunities, setOpportunities] = useState([])
-  const [applicationReviews, setApplicationReviews] = useState([])
-  const [applicationReviewError, setApplicationReviewError] = useState('')
   const [status, setStatus] = useState('pending')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  const [eligibilityDrafts, setEligibilityDrafts] = useState({})
-  const [eligibilitySavingId, setEligibilitySavingId] = useState(null)
 
   const load = async () => {
     setLoading(true)
@@ -48,24 +43,10 @@ export default function AdminVerification() {
       setError(requestError.userMessage || 'Unable to load verification records.')
     }
 
-    try {
-      const applicationResponse = await getAdminEligibilityApplications()
-      const rows = applicationResponse.data.results || applicationResponse.data
-      setApplicationReviews(rows)
-      setEligibilityDrafts((current) => {
-        const next = { ...current }
-        rows.forEach((item) => {
-          if (!next[item.id]) next[item.id] = { ...(item.eligibility_report || {}), notes: item.eligibility_report_notes || '' }
-        })
-        return next
-      })
-      setApplicationReviewError('')
-    } catch (requestError) {
-      setApplicationReviewError(requestError.response?.data?.detail || requestError.userMessage || 'Unable to load application eligibility records.')
-    } finally {
-      setLoading(false)
-    }
+    setLoading(false)
   }
+
+
 
   useEffect(() => {
     void load()
@@ -132,9 +113,9 @@ export default function AdminVerification() {
           <span className="eyebrow eyebrow--green">
             Administrator workspace
           </span>
-          <h1>Eligibility and publisher verification</h1>
+          <h1>Publisher verification</h1>
           <p>
-            Verify applicant eligibility and review publisher and opportunity submissions.
+            Review and approve organization and individual publisher applications, and moderate submitted opportunities.
           </p>
         </div>
       </div>
@@ -265,44 +246,7 @@ export default function AdminVerification() {
 
       
 
-      <section className="dashboard-panel">
-        <div className="panel-heading"><div><h2>Application eligibility checks</h2><p>Check the opportunity's published eligibility criteria and the applicant's documents. You do not select the successful applicant.</p></div></div>
-        {applicationReviewError && <p className="form-feedback">{applicationReviewError}</p>}
-        {!applicationReviewError && applicationReviews.length === 0 && <p className="empty-state empty-state--small">No applications have been submitted.</p>}
-        {applicationReviews.map((application) => {
-          const requirementText = [application.opportunity_eligibility, application.opportunity_required_qualifications].filter(Boolean).join('\n')
-          const requirements = requirementText.split(/\n|[;•]/).map((value) => value.trim()).filter(Boolean)
-          const checklist = requirements.length ? requirements : ['CV or relevant profile document submitted', 'Required supporting documents attached']
-          const draft = eligibilityDrafts[application.id] || {}
-          const documentList = application.applicant_documents || []
-          return <article className="application-review-card" key={application.id}>
-            <div className="application-review-card__heading"><div><strong>{application.applicant_name}</strong><span>{application.applicant_email}</span><span>{application.opportunity_title}</span></div><span className={`status status--${application.eligibility_reviewed_at ? 'approved' : 'pending'}`}>{application.eligibility_reviewed_at ? 'Report submitted' : 'Pending eligibility check'}</span></div>
-            <h3>Published eligibility criteria</h3>
-            {checklist.map((criterion) => <label className="checkbox-field" key={criterion}><input type="checkbox" checked={typeof draft[criterion] === 'boolean' ? draft[criterion] : false} onChange={(event) => setEligibilityDrafts((current) => ({ ...current, [application.id]: { ...(current[application.id] || {}), [criterion]: event.target.checked } }))} /> Applicant meets: {criterion}</label>)}
-            <h3>Applicant documents</h3>
-            <div className="application-review-card__documents">
-              {documentList.map((document, index) => <a key={index} href={document.url} target="_blank" rel="noreferrer">{document.label || titleCase(document.document_type)}</a>)}
-              {application.cv && <a href={application.cv} target="_blank" rel="noreferrer">Application CV</a>}
-              {application.supporting_document && <a href={application.supporting_document} target="_blank" rel="noreferrer">Application supporting document</a>}
-              {!documentList.length && !application.cv && !application.supporting_document && <span>No documents uploaded.</span>}
-            </div>
-            <label>Eligibility report notes<textarea rows="3" value={draft.notes || ''} onChange={(event) => setEligibilityDrafts((current) => ({ ...current, [application.id]: { ...(current[application.id] || {}), notes: event.target.value } }))} placeholder="List the documents checked and explain any unmet requirement." /></label>
-            {application.eligibility_reviewed_at && <p>Previous report: {application.eligibility_passed ? 'All criteria met' : 'One or more criteria not met'} · {formatDate(application.eligibility_reviewed_at)}</p>}
-            <button className="button button--primary" type="button" disabled={eligibilitySavingId === application.id || !checklist.every((criterion) => typeof draft[criterion] === 'boolean')} onClick={async () => {
-              setEligibilitySavingId(application.id)
-              setMessage('')
-              try {
-                const report = Object.fromEntries(checklist.map((criterion) => [criterion, Boolean(draft[criterion])]))
-                await saveAdminEligibilityReview(application.id, { eligibility_report: report, eligibility_report_notes: draft.notes || '', eligibility_passed: Object.values(report).every(Boolean) })
-                setMessage('Eligibility report saved. The publisher has been notified.')
-                await load()
-              } catch (requestError) {
-                setMessage(requestError.response?.data?.detail || requestError.userMessage || 'Unable to save eligibility report.')
-              } finally { setEligibilitySavingId(null) }
-            }}>{eligibilitySavingId === application.id ? 'Saving report...' : 'Save eligibility report and notify publisher'}</button>
-          </article>
-        })}
-      </section>
+
     </div>
   )
 }
