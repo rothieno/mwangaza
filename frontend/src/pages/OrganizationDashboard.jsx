@@ -471,13 +471,17 @@ export default function OrganizationDashboard() {
                           <p><strong>Result:</strong> {item.eligibility_passed ? 'Eligible — all listed requirements met' : 'Not eligible — one or more requirements not met'}</p>
                           <ul>{Object.entries(item.eligibility_report || {}).map(([criterion, met]) => <li key={criterion}>{met ? '✓' : '✕'} {criterion}</li>)}</ul>
                           {item.eligibility_report_notes && <p>{item.eligibility_report_notes}</p>}
-                          <label>Reason for rejection (required only when rejecting)
-                            <textarea rows="2" value={(reviewDrafts[item.id] || createReviewDraft(item)).decision_reason} onChange={(event) => updateReviewDraft(item.id, { decision_reason: event.target.value })} placeholder="Explain the opportunity-related reason to the applicant." />
-                          </label>
-                          <div className="application-review-card__actions">
-                            <button className="button button--primary" type="button" disabled={reviewSavingId === item.id || item.eligibility_passed !== true} onClick={() => submitApplicationReview(item, 'accepted')}>{reviewSavingId === item.id ? 'Saving...' : 'Accept application'}</button>
-                            <button className="button button--outline" type="button" disabled={reviewSavingId === item.id} onClick={() => submitApplicationReview(item, 'rejected')}>Reject application</button>
-                          </div>
+                          {item.status === 'pending' ? (
+                            <>
+                              <label>Reason for rejection (required only when rejecting)
+                                <textarea rows="2" value={(reviewDrafts[item.id] || createReviewDraft(item)).decision_reason} onChange={(event) => updateReviewDraft(item.id, { decision_reason: event.target.value })} placeholder="Explain the opportunity-related reason to the applicant." />
+                              </label>
+                              <div className="application-review-card__actions">
+                                <button className="button button--primary" type="button" disabled={reviewSavingId === item.id || item.eligibility_passed !== true} onClick={() => submitApplicationReview(item, 'accepted')}>{reviewSavingId === item.id ? 'Saving...' : 'Accept application'}</button>
+                                <button className="button button--outline" type="button" disabled={reviewSavingId === item.id} onClick={() => submitApplicationReview(item, 'rejected')}>Reject application</button>
+                              </div>
+                            </>
+                          ) : <p><strong>Final publisher decision:</strong> {titleCase(item.status)}{item.decision_reason ? ` — ${item.decision_reason}` : ''}</p>}
                         </>
                       ) : (
                         <p className="form-hint">The application remains Pending until the administrator completes the eligibility check and sends the report.</p>
