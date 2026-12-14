@@ -187,8 +187,8 @@ export default function OrganizationDashboard() {
   const submitApplicationReview = async (application) => {
     const draft = reviewDrafts[application.id]
     if (!draft) return
-    if (draft.status === 'rejected' && !draft.decision_reason.trim()) {
-      setMessage('Please record a clear reason before rejecting this application.')
+    if (['rejected', 'additional_info_required'].includes(draft.status) && !draft.decision_reason.trim()) {
+      setMessage('Please provide an explanation for the applicant before saving this decision.')
       return
     }
 
@@ -483,6 +483,7 @@ export default function OrganizationDashboard() {
                     </div>
                     <details className="application-review-card__details">
                       <summary>Assess application and record decision</summary>
+                      <p className="form-hint">Use the same published criteria for every applicant. Do not penalise an entry-level applicant simply for having limited work experience.</p>
                       <div className="application-assessment-grid">
                         {[
                           ['eligibility_score', 'Eligibility', 25],
@@ -518,9 +519,9 @@ export default function OrganizationDashboard() {
                           <option value="rejected">Rejected</option>
                         </select>
                       </label>
-                      {draft.status === 'rejected' && (
-                        <label>Reason for rejection (required)
-                          <textarea rows="2" required value={draft.decision_reason} onChange={(event) => updateReviewDraft(item.id, { decision_reason: event.target.value })} placeholder="Explain the opportunity-related reason for this decision." />
+                      {['rejected', 'additional_info_required'].includes(draft.status) && (
+                        <label>{draft.status === 'rejected' ? 'Reason for rejection (required)' : 'Information the applicant should provide (required)'}
+                          <textarea rows="2" required value={draft.decision_reason} onChange={(event) => updateReviewDraft(item.id, { decision_reason: event.target.value })} placeholder="Explain the opportunity-related reason or the additional information needed." />
                         </label>
                       )}
                       <button className="button button--primary" type="button" disabled={reviewSavingId === item.id} onClick={() => submitApplicationReview(item)}>
