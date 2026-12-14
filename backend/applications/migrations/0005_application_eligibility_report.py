@@ -3,6 +3,11 @@ from django.db import migrations, models
 import django.db.models.deletion
 
 
+def move_unresolved_applications_to_pending(apps, schema_editor):
+    Application = apps.get_model('applications', 'Application')
+    Application.objects.filter(status__in=['submitted', 'under_review', 'shortlisted', 'additional_info_required']).update(status='pending')
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ('applications', '0004_application_review_history'),
@@ -10,6 +15,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunPython(move_unresolved_applications_to_pending, migrations.RunPython.noop),
         migrations.AlterField(
             model_name='application',
             name='status',
