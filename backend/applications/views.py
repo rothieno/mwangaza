@@ -124,7 +124,7 @@ class ApplicationStatusUpdateView(generics.UpdateAPIView):
                     f"{updated_application.get_status_display().lower()}."
                     + (
                         f" Reason: {updated_application.decision_reason}"
-                        if updated_application.status == 'rejected' and updated_application.decision_reason
+                        if updated_application.status in ['rejected', 'additional_info_required'] and updated_application.decision_reason
                         else ""
                     )
                 ),
