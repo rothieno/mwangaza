@@ -463,6 +463,7 @@ export default function OrganizationDashboard() {
                     <div className="application-review-card__documents">
                       {item.cv && <a href={item.cv} target="_blank" rel="noreferrer">View CV</a>}
                       {item.supporting_document && <a href={item.supporting_document} target="_blank" rel="noreferrer">View supporting document</a>}
+                      {(item.applicant_documents || []).map((document, index) => <a key={index} href={document.url} target="_blank" rel="noreferrer">View {document.label || titleCase(document.document_type)}</a>)}
                     </div>
                     <div className="application-review-card__details">
                       <h3>Administrator eligibility report</h3>
