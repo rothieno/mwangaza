@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from accounts.models import User
 
 from .models import (
     IndividualPublisherProfile,
@@ -88,7 +89,7 @@ class IndividualPublisherProfileSerializer(serializers.ModelSerializer):
 
 class OrganizationMembershipSerializer(serializers.ModelSerializer):
     user = serializers.PrimaryKeyRelatedField(
-        queryset=__import__('accounts.models', fromlist=['User']).User.objects.all(),
+        queryset=User.objects.all(),
         required=False,
         write_only=True,
     )
@@ -102,7 +103,7 @@ class OrganizationMembershipSerializer(serializers.ModelSerializer):
             'id', 'organization', 'user', 'user_email', 'user_email_display',
             'member_name', 'role', 'status', 'joined_at',
         ]
-        read_only_fields = ['id', 'status', 'joined_at', 'user_email_display', 'member_name']
+        read_only_fields = ['id', 'joined_at', 'user_email_display', 'member_name']
 
     def get_member_name(self, obj):
         full_name = obj.user.get_full_name().strip()
@@ -116,7 +117,6 @@ class OrganizationMembershipSerializer(serializers.ModelSerializer):
                 'Provide either a member account ID or an email address, not both.'
             )
         if email:
-            from accounts.models import User
             try:
                 attrs['user'] = User.objects.get(email__iexact=email.strip())
             except User.DoesNotExist:
