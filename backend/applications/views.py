@@ -180,13 +180,13 @@ class AdminEligibilityApplicationsView(generics.ListAPIView):
     permission_classes = [IsAdminUser]
 
     def get_queryset(self):
-        return Application.objects.select_related('applicant', 'opportunity', 'eligibility_reviewed_by').all()
+        return Application.objects.select_related('applicant', 'opportunity', 'eligibility_reviewed_by').filter(status='pending')
 
 
 class AdminEligibilityReviewUpdateView(generics.UpdateAPIView):
     serializer_class = AdminEligibilityReviewSerializer
     permission_classes = [IsAdminUser]
-    queryset = Application.objects.select_related('applicant', 'opportunity')
+    queryset = Application.objects.select_related('applicant', 'opportunity').filter(status='pending')
 
     def perform_update(self, serializer):
         from django.utils import timezone
