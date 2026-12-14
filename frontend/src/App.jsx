@@ -18,6 +18,7 @@ import Payments from './pages/Payments'
 import NotFound from './pages/NotFound'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminVerification from './pages/AdminVerification'
+import AdminYouthVerification from './pages/AdminYouthVerification'
 import AdminPayments from './pages/AdminPayments'
 import PublisherOnboarding from './pages/PublisherOnboarding'
 import Notifications from './pages/Notifications'
@@ -111,7 +112,9 @@ function App() {
           <Route path="organization" element={<OrganizationDashboard />} />
 
           <Route element={<AdminRoute />}>
-            <Route path="admin" element={<AdminVerification />} />
+            <Route path="admin" element={<Navigate to="/dashboard/admin/publishers" replace />} />
+            <Route path="admin/youth" element={<AdminYouthVerification />} />
+            <Route path="admin/publishers" element={<AdminVerification />} />
             <Route path="admin/payments" element={<AdminPayments />} />
           </Route>
 
