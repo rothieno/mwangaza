@@ -186,8 +186,8 @@ class AdminEligibilityReviewSerializer(serializers.ModelSerializer):
         if not isinstance(report, dict) or not report or not all(isinstance(item, bool) for item in report.values()):
             raise serializers.ValidationError({'eligibility_report': 'Complete every opportunity-specific eligibility check.'})
         opportunity = self.instance.opportunity
-        criteria_text = '\\n'.join(filter(None, [opportunity.eligibility, opportunity.required_qualifications]))
-        expected = [part.strip() for part in re.split(r'\\n|[;•]', criteria_text) if part.strip()]
+        criteria_text = '\n'.join(filter(None, [opportunity.eligibility, opportunity.required_qualifications]))
+        expected = [part.strip() for part in re.split(r'\n|[;•]', criteria_text) if part.strip()]
         if not expected:
             expected = ['CV or relevant profile document submitted', 'Required supporting documents attached']
         if set(report) != set(expected):
