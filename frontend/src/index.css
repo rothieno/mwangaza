@@ -617,3 +617,20 @@ td select { border: 1px solid var(--line); border-radius: 6px; padding: 7px; bac
   .dashboard-topbar > span { flex: 1; }
   .dashboard-topbar__logout { white-space: nowrap; }
 }
+
+
+.skills-pathway-card__image {
+  display: block;
+  width: calc(100% + 56px);
+  height: 190px;
+  margin: -28px -28px 22px;
+  object-fit: cover;
+  border-radius: 14px 14px 0 0;
+}
+@media (max-width: 640px) {
+  .skills-pathway-card__image {
+    width: calc(100% + 46px);
+    height: 175px;
+    margin: -23px -23px 20px;
+  }
+}
