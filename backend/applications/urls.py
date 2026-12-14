@@ -7,11 +7,16 @@ from .views import (
     ApplicationStatusUpdateView,
     SavedOpportunityListCreateView,
     SavedOpportunityDeleteView,
+    AdminEligibilityApplicationsView,
+    AdminEligibilityReviewUpdateView,
 )
 
 urlpatterns = [
     # Young people's applications
     path('applications/', ApplicationListCreateView.as_view(), name='applications'),
+
+    path('admin-eligibility/', AdminEligibilityApplicationsView.as_view(), name='admin-eligibility-applications'),
+    path('<int:pk>/eligibility-review/', AdminEligibilityReviewUpdateView.as_view(), name='admin-eligibility-review'),
 
     # Publisher application management
     path('publisher/', PublisherApplicationsView.as_view(), name='publisher-applications'),
