@@ -159,3 +159,166 @@ class PublisherVerificationTests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 403)
+
+
+class OrganizationMembershipManagementTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user(
+            email="owner@example.com",
+            password="test-password",
+            role="organization",
+        )
+        self.member = User.objects.create_user(
+            email="member@example.com",
+            password="test-password",
+            role="youth",
+        )
+        self.other = User.objects.create_user(
+            email="other@example.com",
+            password="test-password",
+        )
+        self.organization = Organization.objects.create(
+            name="Community Organization",
+            organization_type="ngo",
+            email="community@example.com",
+            verification_status="pending",
+        )
+        OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.owner,
+            role="owner",
+            status="active",
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.owner)
+
+    def test_owner_can_invite_existing_account_by_email_as_pending_publisher(self):
+        response = self.client.post(
+            "/api/organizations/memberships/",
+            {
+                "organization": self.organization.pk,
+                "user_email": self.member.email,
+                "role": "publisher",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        membership = OrganizationMembership.objects.get(
+            organization=self.organization,
+            user=self.member,
+        )
+        self.assertEqual(membership.status, "pending")
+        self.assertEqual(membership.role, "publisher")
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.role, "youth")
+
+    def test_owner_can_activate_pending_member_without_approving_organization(self):
+        membership = OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.member,
+            role="publisher",
+            status="pending",
+        )
+        response = self.client.patch(
+            f"/api/organizations/memberships/{membership.pk}/",
+            {"status": "active"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        membership.refresh_from_db()
+        self.organization.refresh_from_db()
+        self.assertEqual(membership.status, "active")
+        self.assertEqual(self.organization.verification_status, "pending")
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.role, "youth")
+
+    def test_owner_can_suspend_member(self):
+        membership = OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.member,
+            role="publisher",
+            status="active",
+        )
+        response = self.client.patch(
+            f"/api/organizations/memberships/{membership.pk}/",
+            {"status": "suspended"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        membership.refresh_from_db()
+        self.assertEqual(membership.status, "suspended")
+
+    def test_non_owner_cannot_list_or_manage_organization_members(self):
+        membership = OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.member,
+            role="publisher",
+            status="pending",
+        )
+        self.client.force_authenticate(user=self.other)
+        response = self.client.get("/api/organizations/memberships/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["results"], [])
+        response = self.client.patch(
+            f"/api/organizations/memberships/{membership.pk}/",
+            {"status": "active"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 404)
+        membership.refresh_from_db()
+        self.assertEqual(membership.status, "pending")
+
+    def test_owner_cannot_change_or_remove_owner_membership(self):
+        owner_membership = OrganizationMembership.objects.get(
+            organization=self.organization,
+            user=self.owner,
+        )
+        response = self.client.patch(
+            f"/api/organizations/memberships/{owner_membership.pk}/",
+            {"status": "suspended"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+        response = self.client.delete(
+            f"/api/organizations/memberships/{owner_membership.pk}/"
+        )
+        self.assertEqual(response.status_code, 403)
+        owner_membership.refresh_from_db()
+        self.assertEqual(owner_membership.status, "active")
+
+    def test_member_cannot_be_invited_twice(self):
+        OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.member,
+            role="publisher",
+            status="pending",
+        )
+        response = self.client.post(
+            "/api/organizations/memberships/",
+            {
+                "organization": self.organization.pk,
+                "user_email": self.member.email,
+                "role": "publisher",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_owner_cannot_assign_another_owner_role(self):
+        response = self.client.post(
+            "/api/organizations/memberships/",
+            {
+                "organization": self.organization.pk,
+                "user_email": self.member.email,
+                "role": "owner",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(
+            OrganizationMembership.objects.filter(
+                organization=self.organization,
+                user=self.member,
+            ).exists()
+        )
