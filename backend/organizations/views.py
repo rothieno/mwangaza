@@ -172,6 +172,8 @@ class OrganizationMembershipDetailView(generics.RetrieveUpdateDestroyAPIView):
     def perform_update(self, serializer):
         membership = self.get_object()
         previous_status = membership.status
+        if {'organization', 'user'}.intersection(serializer.validated_data):
+            raise PermissionDenied('A membership cannot be transferred to another organization or account.')
         if membership.role == 'owner':
             raise PermissionDenied('The organization owner membership cannot be changed here.')
         requested_status = serializer.validated_data.get('status', membership.status)
