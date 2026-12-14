@@ -22,6 +22,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
             'status',
             'applied_at',
             'updated_at',
+            'decision_reason',
         ]
 
         read_only_fields = [
@@ -30,6 +31,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
             'status',
             'applied_at',
             'updated_at',
+            'decision_reason',
         ]
 
     def validate_opportunity(self, opportunity):
