@@ -88,6 +88,11 @@ function DashboardIndex() {
   return <UserDashboard />
 }
 
+function PublisherWorkspaceRoute() {
+  const { user } = useAuth()
+  return user?.is_staff ? <Navigate to="/dashboard/admin/publishers" replace /> : <OrganizationDashboard />
+}
+
 function App() {
   return (
     <Routes>
@@ -109,7 +114,7 @@ function App() {
         <Route path="dashboard" element={<DashboardLayout />}>
           <Route index element={<DashboardIndex />} />
           <Route path="notifications" element={<Notifications />} />
-          <Route path="organization" element={<OrganizationDashboard />} />
+          <Route path="organization" element={<PublisherWorkspaceRoute />} />
 
           <Route element={<AdminRoute />}>
             <Route path="admin" element={<Navigate to="/dashboard/admin/publishers" replace />} />
