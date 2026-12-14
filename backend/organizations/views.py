@@ -171,6 +171,7 @@ class OrganizationMembershipDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def perform_update(self, serializer):
         membership = self.get_object()
+        previous_status = membership.status
         if membership.role == 'owner':
             raise PermissionDenied('The organization owner membership cannot be changed here.')
         requested_status = serializer.validated_data.get('status', membership.status)
@@ -180,7 +181,7 @@ class OrganizationMembershipDetailView(generics.RetrieveUpdateDestroyAPIView):
         if requested_role not in {'editor', 'publisher'}:
             raise PermissionDenied('Only editor and publisher roles can be assigned.')
         updated = serializer.save()
-        if updated.status != membership.status:
+        if updated.status != previous_status:
             title = 'Organization membership activated' if updated.status == 'active' else 'Organization membership suspended'
             detail = (
                 f'Your membership in {updated.organization.name} is now active.'
