@@ -190,8 +190,8 @@ class ApplicationStatusSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         status = attrs.get('status', self.instance.status if self.instance else None)
         reason = attrs.get('decision_reason', '').strip()
-        if status == 'rejected' and not reason:
+        if status in ['rejected', 'additional_info_required'] and not reason:
             raise serializers.ValidationError({
-                'decision_reason': 'A clear reason is required when rejecting an application.'
+                'decision_reason': 'An applicant-facing explanation is required for this decision.'
             })
         return attrs
