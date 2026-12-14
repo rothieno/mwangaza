@@ -19,6 +19,8 @@ const pathways = [
     description: 'Build confidence with computers, digital tools, data, coding and online work.',
     topics: ['Digital literacy', 'Web and software basics', 'Data and online work'],
     category: 'training',
+    image: 'https://images.pexels.com/photos/5749145/pexels-photo-5749145.jpeg?auto=compress&cs=tinysrgb&w=1000',
+    imageAlt: 'Young Black learners developing digital skills together',
   },
   {
     icon: BriefcaseBusiness,
@@ -26,6 +28,8 @@ const pathways = [
     description: 'Prepare for the workplace and present your strengths clearly to employers.',
     topics: ['CV and applications', 'Interview preparation', 'Communication and teamwork'],
     category: 'employment',
+    image: 'https://images.pexels.com/photos/5999869/pexels-photo-5999869.jpeg?auto=compress&cs=tinysrgb&w=1000',
+    imageAlt: 'Young Black professionals preparing for work',
   },
   {
     icon: Lightbulb,
@@ -33,6 +37,8 @@ const pathways = [
     description: 'Turn an idea into a practical plan and learn how to grow a sustainable venture.',
     topics: ['Business planning', 'Financial basics', 'Marketing and customer care'],
     category: 'entrepreneurship',
+    image: 'https://images.pexels.com/photos/9430881/pexels-photo-9430881.jpeg?auto=compress&cs=tinysrgb&w=1000',
+    imageAlt: 'A young Black entrepreneur planning a business with a laptop',
   },
   {
     icon: Wrench,
@@ -40,6 +46,8 @@ const pathways = [
     description: 'Explore practical, hands-on learning that can lead to self-employment or skilled work.',
     topics: ['Technical trades', 'Practical workshops', 'Work-based learning'],
     category: 'training',
+    image: 'https://images.pexels.com/photos/5905560/pexels-photo-5905560.jpeg?auto=compress&cs=tinysrgb&w=1000',
+    imageAlt: 'Young Black trainees learning practical vocational skills',
   },
 ]
 
@@ -92,7 +100,7 @@ export default function SkillsDevelopment() {
             <p>Start with an area that matches your interests. You do not need to master everything at once.</p>
           </div>
           <div className="skills-pathway-grid">
-            {pathways.map(({ icon: Icon, title, description, topics, category }) => (
+            {pathways.map(({ icon: Icon, title, description, topics, category, image, imageAlt }) => (
               <article className="skills-pathway-card" key={title}>
                 <span className="skills-pathway-card__icon"><Icon size={25} /></span>
                 <h3>{title}</h3>
