@@ -23,7 +23,6 @@ import {
 } from '../services/organizationService'
 
 const createReviewDraft = (application) => ({
-  status: application.status === 'accepted' || application.status === 'rejected' ? application.status : '',
   decision_reason: application.decision_reason || '',
 })
 
@@ -440,7 +439,6 @@ export default function OrganizationDashboard() {
           {applications.length ? (
             <div className="application-review-list">
               {applications.map((item) => {
-                const draft = reviewDrafts[item.id] || createReviewDraft(item)
                 return (
                   <article className="application-review-card" key={item.id}>
                     <div className="application-review-card__heading">
