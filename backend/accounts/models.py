@@ -86,3 +86,30 @@ class YouthProfile(models.Model):
 
     def __str__(self):
         return f"{self.user.email}'s Profile"
+
+
+
+class YouthDocument(models.Model):
+    DOCUMENT_TYPES = [
+        ('cv', 'CV / Resume'),
+        ('certificate', 'Certificate'),
+        ('transcript', 'Academic transcript'),
+        ('identification', 'Identification document'),
+        ('other', 'Other supporting document'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='youth_documents',
+    )
+    document_type = models.CharField(max_length=20, choices=DOCUMENT_TYPES)
+    title = models.CharField(max_length=150)
+    file = models.FileField(upload_to='youth_documents/')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-uploaded_at']
+
+    def __str__(self):
+        return f'{self.title} ({self.user.email})'
