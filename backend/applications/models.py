@@ -8,6 +8,7 @@ class Application(models.Model):
 
     STATUS_CHOICES = [
         ('submitted', 'Submitted'),
+        ('pending', 'Pending publisher decision'),
         ('under_review', 'Under Review'),
         ('shortlisted', 'Shortlisted'),
         ('additional_info_required', 'Additional information required'),
@@ -39,7 +40,7 @@ class Application(models.Model):
     status = models.CharField(
         max_length=30,
         choices=STATUS_CHOICES,
-        default='submitted'
+        default='pending'
     )
 
     eligibility_score = models.PositiveSmallIntegerField(null=True, blank=True)
@@ -57,6 +58,14 @@ class Application(models.Model):
         related_name='reviewed_applications',
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    eligibility_report = models.JSONField(default=dict, blank=True)
+    eligibility_report_notes = models.TextField(blank=True)
+    eligibility_passed = models.BooleanField(null=True, blank=True)
+    eligibility_reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='eligibility_reviewed_applications',
+    )
+    eligibility_reviewed_at = models.DateTimeField(null=True, blank=True)
 
     applied_at = models.DateTimeField(auto_now_add=True)
 
