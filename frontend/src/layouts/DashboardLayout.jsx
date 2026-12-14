@@ -89,7 +89,7 @@ export default function DashboardLayout() {
       </aside>
       <div className="dashboard-main">
         <div className="dashboard-topbar">
-          <button type="button" aria-label="Open menu" onClick={() => setOpen(true)}>
+          <button className="dashboard-topbar__menu" type="button" aria-label="Open menu" onClick={() => setOpen(true)}>
             <Menu />
           </button>
           <span>Account workspace</span>
