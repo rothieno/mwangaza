@@ -66,7 +66,7 @@ export default function AdminPayments() {
             {payment.review_notes && <span>Review notes: {payment.review_notes}</span>}
           </div>
           <div>
-            <button type="button" className="button button--primary" disabled={reviewingId === payment.id} onClick={() => review(payment, 'verified')}>Verify</button>
+            <button type="button" className="button button--primary" disabled={reviewingId === payment.id} onClick={() => review(payment, 'verified')}>Approve / Verify Payment</button>
             <button type="button" className="button button--outline" disabled={reviewingId === payment.id} onClick={() => review(payment, 'flagged')}>Flag</button>
           </div>
         </article>
