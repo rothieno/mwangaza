@@ -22,6 +22,17 @@ import {
   removeOrganizationMembership,
 } from '../services/organizationService'
 
+const createReviewDraft = (application) => ({
+  status: application.status === 'submitted' ? 'under_review' : application.status,
+  eligibility_score: application.eligibility_score ?? '',
+  skills_score: application.skills_score ?? '',
+  motivation_score: application.motivation_score ?? '',
+  experience_score: application.experience_score ?? '',
+  completeness_score: application.completeness_score ?? '',
+  review_notes: application.review_notes || '',
+  decision_reason: application.decision_reason || '',
+})
+
 const initialForm = {
   title: '',
   description: '',
@@ -38,6 +49,8 @@ const initialForm = {
 export default function OrganizationDashboard() {
   const [opportunities, setOpportunities] = useState([])
   const [applications, setApplications] = useState([])
+  const [reviewDrafts, setReviewDrafts] = useState({})
+  const [reviewSavingId, setReviewSavingId] = useState(null)
   const [form, setForm] = useState(initialForm)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -61,7 +74,12 @@ export default function OrganizationDashboard() {
         getOrganizationMemberships(),
       ])
       setOpportunities(myOpportunities.data.results || myOpportunities.data)
-      setApplications(publisherApplications.data.results || publisherApplications.data)
+      const receivedApplications = publisherApplications.data.results || publisherApplications.data
+      setApplications(receivedApplications)
+      setReviewDrafts((current) => Object.fromEntries(receivedApplications.map((application) => [
+        application.id,
+        current[application.id] || createReviewDraft(application),
+      ])))
       const authorizedOrganizations = organizationResponse.data.results || organizationResponse.data
       setOrganizations(authorizedOrganizations)
       setSelectedOrganizationId((current) => current || String(authorizedOrganizations[0]?.id || ''))
@@ -159,14 +177,49 @@ export default function OrganizationDashboard() {
   )
   const isOrganizationOwner = ownedOrganizations.length > 0
 
-  const changeStatus = async (id, status) => {
+  const updateReviewDraft = (id, changes) => {
+    setReviewDrafts((current) => ({
+      ...current,
+      [id]: { ...current[id], ...changes },
+    }))
+  }
+
+  const submitApplicationReview = async (application) => {
+    const draft = reviewDrafts[application.id]
+    if (!draft) return
+    if (draft.status === 'rejected' && !draft.decision_reason.trim()) {
+      setMessage('Please record a clear reason before rejecting this application.')
+      return
+    }
+
+    setReviewSavingId(application.id)
+    setMessage('')
+    const payload = {
+      ...draft,
+      eligibility_score: draft.eligibility_score === '' ? null : Number(draft.eligibility_score),
+      skills_score: draft.skills_score === '' ? null : Number(draft.skills_score),
+      motivation_score: draft.motivation_score === '' ? null : Number(draft.motivation_score),
+      experience_score: draft.experience_score === '' ? null : Number(draft.experience_score),
+      completeness_score: draft.completeness_score === '' ? null : Number(draft.completeness_score),
+    }
+
     try {
-      await updateApplicationStatus(id, status)
-      setApplications((items) =>
-        items.map((item) => (item.id === id ? { ...item, status } : item)),
-      )
+      const response = await updateApplicationStatus(application.id, payload)
+      setApplications((items) => items.map((item) =>
+        item.id === application.id ? { ...item, ...response.data } : item
+      ))
+      setMessage('Application assessment saved and applicant notified of the status change.')
+      await load()
     } catch (requestError) {
-      setMessage(requestError.userMessage)
+      const detail = requestError.response?.data
+      setMessage(
+        detail?.decision_reason?.[0] ||
+        detail?.detail ||
+        requestError.userMessage ||
+        'Unable to save this application assessment.'
+      )
+    } finally {
+      setReviewSavingId(null)
     }
   }
 
@@ -398,16 +451,87 @@ export default function OrganizationDashboard() {
           ) : <div className="empty-state empty-state--small">No opportunities have been published yet.</div>}
         </section>
         <section className="dashboard-panel">
-          <div className="panel-heading"><div><h2>Applicant management</h2><p>Update only statuses supported by the API.</p></div></div>
+          <div className="panel-heading">
+            <div><h2>Applicant management</h2><p>Assess each application fairly against the opportunity requirements. The publisher makes the selection decision.</p></div>
+          </div>
           {applications.length ? (
-            <div className="table-wrap"><table><thead><tr><th>Applicant</th><th>Opportunity</th><th>Status</th><th>Action</th></tr></thead><tbody>
-              {applications.map((item) => <tr key={item.id}><td><div>{item.applicant_name || item.applicant_email || 'Applicant'}</div><small>{item.applicant_email}</small></td><td>{item.opportunity_title || `Opportunity #${item.opportunity}`}</td><td>{titleCase(item.status)}</td><td>
-                <select aria-label={`Update application ${item.id}`} value={item.status} onChange={(event) => changeStatus(item.id, event.target.value)}>
-                  <option value="submitted">Submitted</option><option value="under_review">Under review</option>
-                  <option value="shortlisted">Shortlisted</option><option value="rejected">Rejected</option><option value="accepted">Accepted</option>
-                </select>
-              </td></tr>)}
-            </tbody></table></div>
+            <div className="application-review-list">
+              {applications.map((item) => {
+                const draft = reviewDrafts[item.id] || createReviewDraft(item)
+                const scores = [
+                  Number(draft.eligibility_score || 0),
+                  Number(draft.skills_score || 0),
+                  Number(draft.motivation_score || 0),
+                  Number(draft.experience_score || 0),
+                  Number(draft.completeness_score || 0),
+                ]
+                const totalScore = scores.reduce((sum, score) => sum + score, 0)
+                return (
+                  <article className="application-review-card" key={item.id}>
+                    <div className="application-review-card__heading">
+                      <div>
+                        <strong>{item.applicant_name || item.applicant_email || 'Applicant'}</strong>
+                        <span>{item.applicant_email}</span>
+                        <span>{item.opportunity_title || `Opportunity #${item.opportunity}`}</span>
+                      </div>
+                      <span className={`status status--${item.status}`}>{titleCase(item.status)}</span>
+                    </div>
+                    {item.cover_letter && <p className="application-review-card__letter">{item.cover_letter}</p>}
+                    <div className="application-review-card__documents">
+                      {item.cv && <a href={item.cv} target="_blank" rel="noreferrer">View CV</a>}
+                      {item.supporting_document && <a href={item.supporting_document} target="_blank" rel="noreferrer">View supporting document</a>}
+                    </div>
+                    <details className="application-review-card__details">
+                      <summary>Assess application and record decision</summary>
+                      <div className="application-assessment-grid">
+                        {[
+                          ['eligibility_score', 'Eligibility', 25],
+                          ['skills_score', 'Skills and qualifications', 25],
+                          ['motivation_score', 'Motivation', 20],
+                          ['experience_score', 'Relevant experience', 15],
+                          ['completeness_score', 'Application completeness', 15],
+                        ].map(([field, label, max]) => (
+                          <label key={field}>{label} (/{max})
+                            <input
+                              type="number"
+                              min="0"
+                              max={max}
+                              value={draft[field]}
+                              onChange={(event) => updateReviewDraft(item.id, { [field]: event.target.value })}
+                            />
+                          </label>
+                        ))}
+                        <div className="application-assessment-total">
+                          <strong>Assessment score</strong>
+                          <strong>{totalScore}/100</strong>
+                        </div>
+                      </div>
+                      <label>Reviewer comments
+                        <textarea rows="3" value={draft.review_notes} onChange={(event) => updateReviewDraft(item.id, { review_notes: event.target.value })} placeholder="Record strengths, gaps or interview recommendations." />
+                      </label>
+                      <label>Decision
+                        <select value={draft.status} onChange={(event) => updateReviewDraft(item.id, { status: event.target.value })}>
+                          <option value="under_review">Under review</option>
+                          <option value="shortlisted">Shortlisted</option>
+                          <option value="additional_info_required">Additional information required</option>
+                          <option value="accepted">Accepted</option>
+                          <option value="rejected">Rejected</option>
+                        </select>
+                      </label>
+                      {draft.status === 'rejected' && (
+                        <label>Reason for rejection (required)
+                          <textarea rows="2" required value={draft.decision_reason} onChange={(event) => updateReviewDraft(item.id, { decision_reason: event.target.value })} placeholder="Explain the opportunity-related reason for this decision." />
+                        </label>
+                      )}
+                      <button className="button button--primary" type="button" disabled={reviewSavingId === item.id} onClick={() => submitApplicationReview(item)}>
+                        {reviewSavingId === item.id ? 'Saving assessment...' : 'Save assessment and decision'}
+                      </button>
+                    </details>
+                    {item.reviewed_at && <small>Last reviewed: {formatDate(item.reviewed_at)}</small>}
+                  </article>
+                )
+              })}
+            </div>
           ) : <div className="empty-state empty-state--small">No applications are available for review.</div>}
         </section>
       </div>
