@@ -136,4 +136,12 @@ class OrganizationMembershipSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({
                 'role': 'Owner privileges cannot be assigned through member invitations.'
             })
+        organization = attrs.get('organization')
+        if organization and OrganizationMembership.objects.filter(
+            organization=organization,
+            user=attrs['user'],
+        ).exists():
+            raise serializers.ValidationError({
+                'user_email': 'This account already has a membership in the organization.'
+            })
         return attrs
