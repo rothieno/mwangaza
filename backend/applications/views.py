@@ -192,11 +192,10 @@ class AdminEligibilityReviewUpdateView(generics.UpdateAPIView):
         from django.utils import timezone
         application = serializer.save(eligibility_reviewed_by=self.request.user, eligibility_reviewed_at=timezone.now(), status='pending')
         ApplicationReview.objects.create(application=application, reviewer=self.request.user, status='pending', review_notes=application.eligibility_report_notes, decision_reason='Eligibility report sent to publisher.')
-        publisher = application.opportunity.publisher_user
-        if publisher:
-            create_notification(publisher, 'Eligibility review completed', f'Administrator eligibility report is ready for {application.applicant.get_full_name() or application.applicant.email} on {application.opportunity.title}. Please make the final application decision.', '/dashboard/organization')
-        elif application.opportunity.organization_id:
-            memberships = application.opportunity.organization.memberships.filter(status='active', role__in=['owner', 'editor', 'publisher']).select_related('user')
-            for membership in memberships:
-                create_notification(membership.user, 'Eligibility review completed', f'Administrator eligibility report is ready for {application.applicant.get_full_name() or application.applicant.email} on {application.opportunity.title}. Please make the final application decision.', '/dashboard/organization')
+        notify_opportunity_publishers(
+            application.opportunity,
+            'Eligibility review completed',
+            f'Administrator eligibility report is ready for {application.applicant.get_full_name() or application.applicant.email} on {application.opportunity.title}. Please make the final application decision.',
+            '/dashboard/organization',
+        )
         create_notification(application.applicant, 'Application eligibility checked', f'Your application for {application.opportunity.title} has completed the eligibility check and is pending the publisher decision.', '/dashboard')
