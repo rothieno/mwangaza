@@ -72,7 +72,7 @@ export default function SkillsDevelopment() {
           </div>
           <div className="skills-hero__image">
             <img
-              src="https://images.pexels.com/photos/5940713/pexels-photo-5940713.jpeg?auto=compress&cs=tinysrgb&w=1400"
+              src="https://images.pexels.com/photos/5940715/pexels-photo-5940715.jpeg?auto=compress&cs=tinysrgb&w=1400"
               alt="Young adults learning and collaborating around a laptop"
               loading="lazy"
             />
@@ -113,7 +113,7 @@ export default function SkillsDevelopment() {
         <div className="container skills-feature-grid">
           <div className="skills-feature-grid__image">
             <img
-              src="https://images.pexels.com/photos/6140697/pexels-photo-6140697.jpeg?auto=compress&cs=tinysrgb&w=1200"
+              src="https://images.pexels.com/photos/11597971/pexels-photo-11597971.jpeg?auto=compress&cs=tinysrgb&w=1200"
               alt="Young professionals sharing ideas during a team workshop"
               loading="lazy"
             />
@@ -172,16 +172,16 @@ export default function SkillsDevelopment() {
           </div>
           <div className="skills-photo-grid">
             <figure>
-              <img src="https://images.pexels.com/photos/6457572/pexels-photo-6457572.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Young adults studying together with a laptop" loading="lazy" />
+              <img src="https://images.pexels.com/photos/5940828/pexels-photo-5940828.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Young adults collaborating on a learning project around a laptop" loading="lazy" />
               <figcaption>Peer learning and digital confidence</figcaption>
             </figure>
             <figure>
-              <img src="https://images.pexels.com/photos/5965540/pexels-photo-5965540.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A diverse team taking part in a business training workshop" loading="lazy" />
-              <figcaption>Practical workshops and teamwork</figcaption>
+              <img src="https://images.pexels.com/photos/11597971/pexels-photo-11597971.jpeg?auto=compress&cs=tinysrgb&w=900" alt="African tailors developing practical sewing and vocational skills" loading="lazy" />
+              <figcaption>Vocational skills and practical training</figcaption>
             </figure>
             <figure>
-              <img src="https://images.pexels.com/photos/9432945/pexels-photo-9432945.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A young professional working on a laptop in a Kigali office" loading="lazy" />
-              <figcaption>Taking new skills into the workplace</figcaption>
+              <img src="https://images.pexels.com/photos/33569521/pexels-photo-33569521.jpeg?auto=compress&cs=tinysrgb&w=900" alt="A young Kenyan entrepreneur working at a Nairobi market stall" loading="lazy" />
+              <figcaption>Entrepreneurship and local enterprise</figcaption>
             </figure>
           </div>
         </div>
