@@ -1157,3 +1157,68 @@ td select { border: 1px solid var(--line); border-radius: 6px; padding: 7px; bac
 @media (prefers-reduced-motion: reduce) {
   .opportunity-card, .skills-pathway-card, .category-grid a, .stats-grid article { transition: none; }
 }
+
+
+/* Motion and interaction polish */
+@keyframes mw-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mw-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes mw-soft-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(33, 150, 130, .12); }
+  50% { box-shadow: 0 0 0 8px rgba(33, 150, 130, 0); }
+}
+.dashboard-page > .dashboard-heading,
+.dashboard-page > .stats-grid,
+.dashboard-page > .dashboard-grid,
+.dashboard-page > .application-review-card,
+.dashboard-page > .form-feedback {
+  animation: mw-fade-up .55s ease both;
+}
+.dashboard-page > .application-review-card:nth-of-type(2) { animation-delay: .06s; }
+.dashboard-page > .application-review-card:nth-of-type(3) { animation-delay: .12s; }
+.application-review-card,
+.stats-grid article,
+.dashboard-panel,
+.opportunity-card,
+.category-grid a {
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+}
+.application-review-card:hover,
+.stats-grid article:hover,
+.dashboard-panel:hover,
+.opportunity-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 36px rgba(16, 56, 46, .11);
+}
+.eligibility-checklist { display: grid; gap: 10px; margin: 14px 0 24px; }
+.eligibility-check {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 15px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: linear-gradient(110deg, #fff 0%, #f7faf8 100%);
+  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.eligibility-check:focus-within { border-color: #5baf9c; box-shadow: 0 0 0 3px rgba(33,150,130,.1); }
+.eligibility-check__criterion { display: flex; align-items: center; gap: 12px; line-height: 1.5; }
+.eligibility-check__criterion strong { display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: 10px; background: #e6f3ef; color: #167b69; font-size: .78rem; }
+.eligibility-check__choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.eligibility-check__choices label {
+  display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 8px 11px;
+  border: 1px solid var(--line); border-radius: 999px; color: var(--muted);
+  font-size: .8rem; font-weight: 700; cursor: pointer; transition: all .18s ease;
+}
+.eligibility-check__choices input { accent-color: #16816d; width: 15px; height: 15px; }
+.eligibility-check__choices label.is-met { border-color: #8acbb9; background: #eaf7f2; color: #126b58; }
+.eligibility-check__choices label.is-unmet { border-color: #e5aaaa; background: #fff0ef; color: #a13e3e; }
+@media (max-width: 720px) {
+  .eligibility-check { align-items: stretch; flex-direction: column; }
+  .eligibility-check__choices { width: 100%; }
+  .eligibility-check__choices label { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
