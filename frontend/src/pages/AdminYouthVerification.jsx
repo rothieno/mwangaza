@@ -27,8 +27,8 @@ export default function AdminYouthVerification() {
   }
 
   const getChecklist = (application) => {
-    const requirementText = [application.opportunity_eligibility, application.opportunity_required_qualifications].filter(Boolean).join('\\n')
-    const requirements = requirementText.split(/\\n|[;•]/).map((value) => value.trim()).filter(Boolean)
+    const requirementText = [application.opportunity_eligibility, application.opportunity_required_qualifications].filter(Boolean).join('\n')
+    const requirements = requirementText.split(/\n|[;•]/).map((value) => value.trim()).filter(Boolean)
     return requirements.length ? requirements : ['CV or relevant profile document submitted', 'Required supporting documents attached']
   }
 
