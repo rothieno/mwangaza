@@ -193,6 +193,37 @@ class ApplicationAuthenticationTests(TestCase):
         )
         self.assertIn(self.opportunity.title, publisher_notice.message)
 
+
+    def test_admin_immediately_rejects_failed_eligibility_and_notifies_youth(self):
+        application = Application.objects.create(
+            applicant=self.user,
+            opportunity=self.opportunity,
+        )
+        report = {
+            "Must be a youth applicant": True,
+            "CV submitted": False,
+        }
+
+        response = self.submit_eligibility_report(application, report)
+
+        self.assertEqual(response.status_code, 200, response.data)
+        application.refresh_from_db()
+        self.assertEqual(application.status, "rejected")
+        self.assertFalse(application.eligibility_passed)
+        self.assertIn("CV submitted", application.decision_reason)
+        self.assertIsNotNone(application.eligibility_reviewed_at)
+        notice = Notification.objects.get(
+            recipient=self.user,
+            title="Application unsuccessful - eligibility requirements not met",
+        )
+        self.assertIn("CV submitted", notice.message)
+        self.assertFalse(
+            Notification.objects.filter(
+                recipient=self.publisher,
+                title="Eligibility review completed",
+            ).exists()
+        )
+
     def test_admin_cannot_submit_a_partial_eligibility_checklist(self):
         application = Application.objects.create(applicant=self.user, opportunity=self.opportunity)
         response = self.submit_eligibility_report(
