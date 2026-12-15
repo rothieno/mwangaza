@@ -195,12 +195,55 @@ class AdminEligibilityReviewUpdateView(generics.UpdateAPIView):
 
     def perform_update(self, serializer):
         from django.utils import timezone
-        application = serializer.save(eligibility_reviewed_by=self.request.user, eligibility_reviewed_at=timezone.now(), status='pending')
-        ApplicationReview.objects.create(application=application, reviewer=self.request.user, status='pending', review_notes=application.eligibility_report_notes, decision_reason='Eligibility report sent to publisher.')
-        notify_opportunity_publishers(
-            application.opportunity,
-            'Eligibility review completed',
-            f'Administrator eligibility report is ready for {application.applicant.get_full_name() or application.applicant.email} on {application.opportunity.title}. Please make the final application decision.',
-            '/dashboard/organization',
+
+        report = serializer.validated_data.get('eligibility_report', self.get_object().eligibility_report)
+        passed = all(report.values())
+        failed_criteria = [criterion for criterion, met in report.items() if not met]
+        notes = serializer.validated_data.get(
+            'eligibility_report_notes',
+            self.get_object().eligibility_report_notes,
         )
-        create_notification(application.applicant, 'Application eligibility checked', f'Your application for {application.opportunity.title} has completed the eligibility check and is pending the publisher decision.', '/dashboard')
+        rejection_reason = (
+            'The following published eligibility requirements were not met: '
+            + '; '.join(failed_criteria)
+        )
+        if notes:
+            rejection_reason += f' Admin feedback: {notes}'
+
+        application = serializer.save(
+            eligibility_reviewed_by=self.request.user,
+            eligibility_reviewed_at=timezone.now(),
+            eligibility_passed=passed,
+            status='pending' if passed else 'rejected',
+            decision_reason='' if passed else rejection_reason,
+            reviewed_by=None if passed else self.request.user,
+            reviewed_at=None if passed else timezone.now(),
+        )
+        ApplicationReview.objects.create(
+            application=application,
+            reviewer=self.request.user,
+            status=application.status,
+            review_notes=application.eligibility_report_notes,
+            decision_reason=application.decision_reason or 'Eligibility report passed; forwarded to publisher.',
+        )
+
+        if passed:
+            notify_opportunity_publishers(
+                application.opportunity,
+                'Eligibility review completed',
+                f'Administrator eligibility report is ready for {application.applicant.get_full_name() or application.applicant.email} on {application.opportunity.title}. Please make the final application decision.',
+                '/dashboard/organization',
+            )
+            create_notification(
+                application.applicant,
+                'Eligibility requirements met',
+                f'Your application for {application.opportunity.title} has passed the eligibility assessment and is now awaiting the publisher\'s final decision.',
+                '/dashboard',
+            )
+        else:
+            create_notification(
+                application.applicant,
+                'Application unsuccessful - eligibility requirements not met',
+                f'Your application for {application.opportunity.title} has been rejected because one or more published eligibility requirements were not met. Requirements not met: {", ".join(failed_criteria)}. {notes}'.strip(),
+                '/dashboard',
+            )
