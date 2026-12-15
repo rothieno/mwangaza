@@ -45,7 +45,7 @@ export default function AdminYouthVerification() {
         eligibility_report_notes: draft.notes || '',
         eligibility_passed: Object.values(report).every(Boolean),
       })
-      setMessage('Eligibility report saved. The publisher has been notified; the applicant remains pending until the publisher makes the final decision.')
+      setMessage('Eligibility assessment saved. Applicants who meet every requirement have been referred to the publisher; applicants who do not meet the requirements have been rejected and notified automatically.')
       await load()
     } catch (requestError) {
       setMessage(requestError.response?.data?.detail || requestError.userMessage || 'Unable to save eligibility report.')
@@ -63,7 +63,7 @@ export default function AdminYouthVerification() {
         <div>
           <span className="eyebrow eyebrow--green">Administrator workspace</span>
           <h1>Youth verification</h1>
-          <p>Assess each applicant against the opportunity's published criteria and review their uploaded documents. The publisher makes the final application decision.</p>
+          <p>Assess each applicant against the opportunity's published criteria and review their uploaded documents. Applicants who fail any requirement are rejected immediately and receive an explanation. Eligible applicants proceed to the publisher's final decision.</p>
         </div>
       </div>
       {message && <p className="form-feedback" role="status">{message}</p>}
@@ -91,7 +91,7 @@ export default function AdminYouthVerification() {
             </div>
             <label>Eligibility report notes<textarea rows="3" value={draft.notes || ''} onChange={(event) => setDrafts((current) => ({ ...current, [application.id]: { ...(current[application.id] || {}), notes: event.target.value } }))} placeholder="List the documents checked and explain any unmet requirement." /></label>
             {application.eligibility_reviewed_at && <p>Previous report: {application.eligibility_passed ? 'All criteria met' : 'One or more criteria not met'} · {formatDate(application.eligibility_reviewed_at)}</p>}
-            <button className="button button--primary" type="button" disabled={savingId === application.id || !checklist.every((criterion) => typeof draft[criterion] === 'boolean')} onClick={() => saveReport(application, checklist, draft)}>{savingId === application.id ? 'Saving report...' : 'Save eligibility report and notify publisher'}</button>
+            <button className="button button--primary" type="button" disabled={savingId === application.id || !checklist.every((criterion) => typeof draft[criterion] === 'boolean')} onClick={() => saveReport(application, checklist, draft)}>{savingId === application.id ? 'Saving report...' : 'Submit eligibility assessment'}</button>
           </article>
         )
       })}
