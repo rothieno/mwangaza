@@ -1222,3 +1222,36 @@ td select { border: 1px solid var(--line); border-radius: 6px; padding: 7px; bac
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Consistent, restrained motion across public pages and workspaces */
+.hero-section__content { animation: mw-fade-up .7s cubic-bezier(.2,.7,.2,1) both; }
+.hero-visual { animation: mw-fade-up .8s .12s cubic-bezier(.2,.7,.2,1) both; }
+.hero-visual__card--top { animation: mw-float 5s ease-in-out infinite; }
+.hero-visual__card--bottom { animation: mw-float 5.8s .4s ease-in-out infinite; }
+.section .section-heading { animation: mw-fade-up .55s ease both; }
+.category-grid a,
+.opportunity-card,
+.steps-grid > div,
+.testimonial-grid blockquote,
+.value-grid article {
+  animation: mw-fade-up .5s ease both;
+}
+.navbar__links > a,
+.dashboard-sidebar nav a,
+.dashboard-sidebar__logout {
+  transition: color .2s ease, background .2s ease, transform .2s ease;
+}
+.navbar__links > a:hover,
+.dashboard-sidebar nav a:hover,
+.dashboard-sidebar__logout:hover {
+  transform: translateX(3px);
+}
+.button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(43,155,141,.35);
+  outline-offset: 3px;
+}
