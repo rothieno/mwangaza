@@ -2,6 +2,7 @@ import { Bell, Briefcase, LayoutDashboard, LogOut, Menu, ShieldCheck, WalletCard
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import Logo from '../components/Logo'
+import ZukaAssistant from '../components/ZukaAssistant'
 import useAuth from '../context/useAuth'
 import { getUnreadNotificationCount } from '../services/notificationService'
 import { getAuthorizedOrganizations } from '../services/organizationService'
@@ -102,6 +103,7 @@ export default function DashboardLayout() {
         </div>
         <Outlet />
       </div>
+      <ZukaAssistant />
     </div>
   )
 }
