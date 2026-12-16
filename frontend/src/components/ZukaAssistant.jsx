@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Bot, ChevronDown, Compass, MessageCircle, Send, Sparkles, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import useAuth from '../context/useAuth'
+import api from '../services/api'
 
 const guides = [
   { id: 'opportunities', label: 'Find opportunities', keywords: ['opportunity', 'opportunities', 'jobs', 'internship', 'work', 'apply'], answer: 'Explore current opportunities, open a listing to read its requirements, then use the application button to apply. You can also save opportunities to revisit them.', links: [{ label: 'Explore opportunities', to: '/opportunities' }] },
@@ -13,29 +14,38 @@ const guides = [
   { id: 'account', label: 'Account and sign in', keywords: ['account', 'register', 'sign in', 'login', 'password', 'profile'], answer: 'You can create an account or sign in using the links in the main navigation. Once signed in, your dashboard provides the workspace available to your account role.', links: [{ label: 'Sign in', to: '/login' }, { label: 'Create an account', to: '/register' }] },
 ]
 
-function answerFor(message) {
-  const normalized = message.toLowerCase()
-  const match = guides
-    .map((guide) => ({ guide, score: guide.keywords.reduce((score, keyword) => score + (normalized.includes(keyword) ? keyword.length : 0), 0) }))
-    .sort((a, b) => b.score - a.score)[0]
-  if (match?.score) return match.guide
-  return {
-    answer: 'I can help you find opportunities, understand application updates, prepare documents, explore skills development, and navigate publisher or payment features. Try one of the suggested topics below. For account-specific decisions, check your dashboard notifications or contact the Mwangaza support team.',
-    links: [{ label: 'Explore opportunities', to: '/opportunities' }, { label: 'About Mwangaza', to: '/about' }],
-  }
-}
-
 export default function ZukaAssistant() {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState([])
+  const [loading, setLoading] = useState(false)
   const role = useMemo(() => user?.is_staff ? 'administrator' : ['organization', 'individual'].includes(user?.role) ? 'publisher' : user ? 'young person' : 'visitor', [user])
 
-  const ask = (question) => {
-    const result = answerFor(question)
-    setMessages((current) => [...current, { from: 'you', text: question }, { from: 'zuka', text: result.answer, links: result.links || [] }])
+  const ask = async (question) => {
+    const cleanQuestion = question.trim()
+    if (!cleanQuestion || loading) return
+
+    const previousMessages = messages.map((item) => ({
+      role: item.from === 'you' ? 'user' : 'assistant',
+      content: item.text,
+    }))
+    setMessages((current) => [...current, { from: 'you', text: cleanQuestion }])
     setMessage('')
+    setLoading(true)
+
+    try {
+      const response = await api.post('/zuka/chat/', {
+        message: cleanQuestion,
+        history: previousMessages,
+      })
+      setMessages((current) => [...current, { from: 'zuka', text: response.data.answer }])
+    } catch (error) {
+      const explanation = error.response?.data?.error || error.userMessage || 'Zuka is temporarily unavailable. Please try again shortly.'
+      setMessages((current) => [...current, { from: 'zuka', text: explanation }])
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -65,12 +75,13 @@ export default function ZukaAssistant() {
                 {item.links?.length > 0 && <div className="zuka-message__links">{item.links.map((link) => <Link key={link.to} to={link.to} onClick={() => setOpen(false)}>{link.label} <Compass size={13} /></Link>)}</div>}
               </div>
             ))}
+            {loading && <div className="zuka-message zuka-message--zuka"><p>Zuka is thinking…</p></div>}
           </div>
           <form className="zuka-panel__composer" onSubmit={(event) => { event.preventDefault(); if (message.trim()) ask(message.trim()) }}>
-            <input aria-label="Ask Zuka a question" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Ask me how to get started..." />
-            <button type="submit" disabled={!message.trim()} aria-label="Send message"><Send size={18} /></button>
+            <input aria-label="Ask Zuka a question" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Ask me how to get started..." disabled={loading} />
+            <button type="submit" disabled={!message.trim() || loading} aria-label="Send message"><Send size={18} /></button>
           </form>
-          <p className="zuka-disclaimer">Zuka’s starter guide uses prepared answers. AI-powered conversations can be connected next.</p>
+          <p className="zuka-disclaimer">Zuka is powered by AI. Please don't share passwords or sensitive personal information.</p>
         </section>
       )}
     </>
