@@ -69,7 +69,7 @@ class ZukaChatView(APIView):
         )
 
         payload = {
-            "model": os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+            "model": os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
             "messages": [
                 {"role": "system", "content": system_prompt},
                 *safe_history,
